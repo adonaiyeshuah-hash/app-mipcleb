@@ -931,4 +931,233 @@ function renderComms() {
   escalasEl.querySelectorAll("button[data-del-escala]").forEach(function(btn) {
     btn.addEventListener("click", function() {
       const id = Number(btn.getAttribute("data-del-escala"));
-      state.escalas
+           state.escalas = state.escalas.filter(function(x) { return x.id !== id; });
+      persistState();
+      renderComms();
+    });
+  });
+}
+
+function shareAvisosWhatsApp() {
+  const unit = state.units.find(function(u) { return u.id === activeUnitId; });
+  const avisos = state.avisos.filter(function(a) { return a.unitId === activeUnitId; }).map(function(a) { return "• " + a.text; }).join("\n");
+  const texto = "*AVISOS DA SEMANA - MIPCLEB (" + unit.name + ")*\n\n" + (avisos || "Sem avisos no momento.");
+  window.open("https://wa.me" + encodeURIComponent(texto), "_blank");
+}
+
+function shareEscalasWhatsApp() {
+  const unit = state.units.find(function(u) { return u.id === activeUnitId; });
+  const escalas = state.escalas.filter(function(s) { return s.unitId === activeUnitId; }).map(function(s) { return "📅 *" + formatDateBR(s.data) + "* | " + s.depto + ": " + s.pessoa; }).join("\n");
+  const texto = "*ESCALA DE CULTO - MIPCLEB (" + unit.name + ")*\n\n" + (escalas || "Sem escalas.");
+  window.open("https://wa.me" + encodeURIComponent(texto), "_blank");
+}
+
+function loadDocTemplate() {
+  const unit = state.units.find(function(u) { return u.id === activeUnitId; }) || state.units[0];
+  const isFilial = unit.id === "filial-boavista";
+  const tpl = document.getElementById("doc-template").value;
+  const assinaturasLocais = isFilial
+    ? "\n\n________________________________________          ________________________________________\nLoureiro Fernandes Bizerra                        Gardênia Alencar da Rocha Fernandes\nPastor Supervisor - Filial RR                     Tesoureira - Filial RR"
+    : "\n\n________________________________________          ________________________________________\nAdonai de Moura Mendes                            Dalva de Moura Mendes\nPastor Presidente                                 1ª Tesoureira";
+  const assinaturasDiretoria = "\n\nDIRETORIA EXECUTIVA GERAL (GESTÃO 2026–2028):\n• Presidente: Adonai de Moura Mendes\n• 1ª Secretária: Sabrina do Nascimento Mendes\n• 2º Secretário: Loureiro Fernandes Bizerra\n• 1ª Tesoureira: Dalva de Moura Mendes\n• 2ª Tesoureira: Gardênia Alencar da Rocha Fernandes";
+
+  const templates = {
+    ata: "ATA DE REUNIÃO / ASSEMBLEIA DA DIRETORIA\n\nAos ___ dias do mês de ________ de 2026, reuniu-se a diretoria do " + state.config.churchName + ", unidade " + unit.name + ", inscrita no CNPJ " + unit.cnpj + ", sob a presidência de Adonai de Moura Mendes..." + assinaturasDiretoria,
+    balancete: "BALANCETE MENSAL DA TESOURARIA\n\nUnidade: " + unit.name + " | CNPJ: " + unit.cnpj + "\nApresentamos o demonstrativo financeiro mensal conferido com os extratos e comprovantes fiscais." + assinaturasLocais,
+    recomendacao: "CARTA DE RECOMENDAÇÃO\n\nSaudações no Senhor!\nApresentamos à amada Igreja o(a) irmão(ã) __________________________, membro em comunhão nesta unidade (" + unit.name + "), exercendo a função de ____________, recomendando-o(a) no Senhor." + assinaturasLocais,
+    recibo: "RECIBO DE AJUDA DE CUSTO / PAGAMENTO\n\nRecebi do " + state.config.churchName + " (CNPJ " + unit.cnpj + ") a importância de R$ ________ (____________________), referente a ____________________________________." + assinaturasLocais
+  };
+  document.getElementById("doc-body").value = templates[tpl] || templates.ata;
+  syncDocPreview();
+}
+
+function syncDocPreview() {
+  const unit = state.units.find(function(u) { return u.id === activeUnitId; }) || state.units[0];
+  document.getElementById("doc-print-header").textContent = state.config.churchName;
+  document.getElementById("doc-print-subheader").textContent = unit.name + " | CNPJ: " + unit.cnpj + " | " + unit.address;
+  document.getElementById("doc-print-content").textContent = document.getElementById("doc-body").value;
+}
+
+function toggleSignMode() {
+  const mode = document.getElementById("doc-sign-mode").value;
+  document.getElementById("sign-mode-app").classList.toggle("hidden", mode !== "app");
+  document.getElementById("sign-mode-govbr").classList.toggle("hidden", mode !== "govbr");
+  document.getElementById("sign-mode-api").classList.toggle("hidden", mode !== "api");
+  if (mode !== "app") document.getElementById("doc-signature-stamp").classList.add("hidden");
+}
+
+let sigCtx, isDrawing = false;
+function initSignaturePad() {
+  const canvas = document.getElementById("sig-canvas");
+  sigCtx = canvas.getContext("2d");
+  sigCtx.lineWidth = 2.2;
+  sigCtx.strokeStyle = "#0f172a";
+
+  const getPos = function(e) {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return { x: (clientX - rect.left) * (canvas.width / rect.width), y: (clientY - rect.top) * (canvas.height / rect.height) };
+  };
+
+  const start = function(e) { isDrawing = true; const p = getPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); };
+  const move = function(e) { if (!isDrawing) return; e.preventDefault(); const p = getPos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); };
+  const end = function() { isDrawing = false; };
+
+  canvas.addEventListener("mousedown", start);
+  canvas.addEventListener("mousemove", move);
+  window.addEventListener("mouseup", end);
+  canvas.addEventListener("touchstart", start, { passive: false });
+  canvas.addEventListener("touchmove", move, { passive: false });
+  canvas.addEventListener("touchend", end);
+}
+
+function clearSigCanvas() {
+  const canvas = document.getElementById("sig-canvas");
+  sigCtx.clearRect(0, 0, canvas.width, canvas.height);
+  document.getElementById("doc-signature-stamp").classList.add("hidden");
+}
+
+function applyAppSignature() {
+  syncDocPreview();
+  const canvas = document.getElementById("sig-canvas");
+  const user = state.users.find(function(u) { return u.id === activeUserId; });
+  const now = new Date().toLocaleString("pt-BR");
+  const hash = generateAuthHash(user.id + "|" + now + "|" + document.getElementById("doc-body").value);
+
+  document.getElementById("doc-sig-img").src = canvas.toDataURL();
+  document.getElementById("doc-sig-meta").textContent = "Assinado por: " + user.name + " em " + now;
+  document.getElementById("doc-sig-hash").textContent = "HASH: " + hash;
+  document.getElementById("doc-signature-stamp").classList.remove("hidden");
+  showToast("Assinatura carimbada!");
+}
+
+function notifySignWhatsApp() {
+  const unit = state.units.find(function(u) { return u.id === activeUnitId; });
+  const texto = "*MIPCLEB (" + unit.name + ")* - Há um novo documento aguardando conferência/assinatura da diretoria.";
+  window.open("https://wa.me" + encodeURIComponent(texto), "_blank");
+}
+
+function addArchiveFile(e) {
+  e.preventDefault();
+  const file = document.getElementById("arc-file").files[0];
+  const saveRecord = function(fileName, fileData) {
+    state.archive.unshift({
+      id: Date.now(),
+      unitId: activeUnitId,
+      pasta: document.getElementById("arc-pasta").value,
+      titulo: document.getElementById("arc-titulo").value,
+      validade: document.getElementById("arc-validade").value,
+      fileName: fileName || "Registro_Sem_Anexo",
+      fileData: fileData || ""
+    });
+    persistState();
+    e.target.reset();
+    renderArchive();
+    showToast("Documento arquivado!");
+  };
+
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = function() { saveRecord(file.name, reader.result); };
+    reader.readAsDataURL(file);
+  } else {
+    saveRecord("", "");
+  }
+}
+
+function renderArchive() {
+  const filter = document.getElementById("arc-filter").value;
+  const list = state.archive.filter(function(a) { return a.unitId === activeUnitId && (filter === "TODAS" || a.pasta === filter); });
+  const container = document.getElementById("archive-list");
+  container.innerHTML = list.map(function(a) {
+    return '<div class="p-3 border rounded-lg bg-slate-50 flex items-center justify-between gap-2">' +
+      '<div>' +
+        '<span class="text-[10px] font-bold text-blue-800 block">' + a.pasta + '</span>' +
+        '<span class="font-semibold text-slate-800">' + a.titulo + '</span>' +
+        (a.validade ? '<span class="text-[10px] text-amber-700 block">Validade: ' + formatDateBR(a.validade) + '</span>' : '') +
+      '</div>' +
+      '<div class="flex gap-2 shrink-0">' +
+        (a.fileData ? '<a href="' + a.fileData + '" download="' + a.fileName + '" class="min-h-[36px] flex items-center text-blue-700 font-semibold">Baixar</a>' : '') +
+        '<button type="button" data-del-arc="' + a.id + '" class="min-h-[36px] text-rose-600 font-semibold">Excluir</button>' +
+      '</div>' +
+    '</div>';
+  }).join("") || '<p class="text-slate-400 text-center py-3">Nenhum documento nesta pasta.</p>';
+
+  container.querySelectorAll("button[data-del-arc]").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      const id = Number(btn.getAttribute("data-del-arc"));
+      state.archive = state.archive.filter(function(x) { return x.id !== id; });
+      persistState();
+      renderArchive();
+    });
+  });
+}
+
+function downloadBackupJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "Backup_MIPCLEB_" + new Date().toISOString().slice(0, 10) + ".json";
+  a.click();
+}
+
+function restoreBackupJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function() {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!parsed || typeof parsed !== "object" || !parsed.config) throw new Error();
+      localStorage.setItem("mipcleb_state_v1", JSON.stringify(parsed));
+      state = loadSafeState();
+      persistState();
+      refreshAllUI();
+      showToast("Backup restaurado com sucesso!");
+    } catch (err) {
+      showToast("Arquivo de backup inválido.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function connectFirebase(silent) {
+  try {
+    const raw = document.getElementById("firebase-config-input").value.trim();
+    if (!raw) return;
+    const cfg = JSON.parse(raw);
+    if (!firebase.apps.length) firebase.initializeApp(cfg);
+    db = firebase.firestore();
+    localStorage.setItem("mipcleb_firebase_cfg", raw);
+
+    db.collection("mipcleb").doc("dados_gerais").onSnapshot(function(doc) {
+      if (doc.exists) {
+        localStorage.setItem("mipcleb_state_v1", JSON.stringify(doc.data()));
+        state = loadSafeState();
+        refreshAllUI();
+      } else {
+        persistState();
+      }
+    });
+
+    const badge = document.getElementById("cloud-badge");
+    badge.textContent = "Nuvem Conectada";
+    badge.className = "px-2.5 py-1.5 rounded-full font-medium bg-emerald-500/20 text-emerald-200 border border-emerald-400/40";
+    if (!silent) showToast("Conectado à nuvem Firebase!");
+  } catch (err) {
+    if (!silent) showToast("Verifique o formato JSON do Firebase.");
+  }
+}
+
+function printElement(elementId) {
+  const source = document.getElementById(elementId);
+  const printArea = document.getElementById("print-area");
+  printArea.innerHTML = source.innerHTML;
+  printArea.classList.remove("hidden");
+  setTimeout(function() {
+    window.print();
+    printArea.classList.add("hidden");
+  }, 150);
+}
+ 
