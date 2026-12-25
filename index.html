@@ -11,10 +11,16 @@
   <style>
     * { box-sizing: border-box; }
     .card-bg {
-      background: linear-gradient(135deg, #6ab5e6 0%, #98cff2 50%, #5daae0 100%) !important;
-    -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
-    }
+  background-color: #7ab8e6 !important;
+  background-image:
+    radial-gradient(ellipse 65% 45% at 22% 28%, rgba(255,255,255,0.65) 0%, rgba(255,255,255,0) 70%),
+    radial-gradient(ellipse 70% 50% at 78% 35%, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 72%),
+    radial-gradient(ellipse 80% 45% at 48% 72%, rgba(255,255,255,0.60) 0%, rgba(255,255,255,0) 75%),
+    radial-gradient(ellipse 55% 40% at 85% 82%, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 70%),
+    linear-gradient(180deg, #6baee0 0%, #8bc4ed 50%, #72b3e3 100%) !important;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
     canvas.sig-pad {
       touch-action: none;
       background: #ffffff;
@@ -28,9 +34,9 @@
       #print-area, #print-area * { visibility: visible !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       #print-area { position: absolute !important; top: 0 !important; left: 0 !important; width: 100% !important; display: flex !important; flex-direction: column !important; align-items: center !important; }
            #print-area .print-card-sheet { width: 95mm !important; display: flex !important; flex-direction: column !important; gap: 0 !important; border: 0.6pt dashed #475569 !important; }
-      #print-area .print-card-face { width: 95mm !important; height: 62mm !important; min-height: 62mm !important; max-height: 62mm !important; padding: 3.5mm !important; border-radius: 0 !important; border: none !important; box-shadow: none !important; overflow: hidden !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; background: linear-gradient(135deg, #6ab5e6 0%, #98cff2 50%, #5daae0 100%) !important; }
+      #print-area .print-card-face { width: 95mm !important; height: 62mm !important; min-height: 62mm !important; max-height: 62mm !important; padding: 3.5mm !important; border-radius: 0 !important; border: none !important; box-shadow: none !important; overflow: hidden !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important;  }
       #print-area .print-card-face.front { border-bottom: 0.6pt dashed #334155 !important; }
-      #print-area .card-field-box { background-color: rgba(255, 255, 255, 0.92) !important; font-size: 7.5px !important; padding: 1.5px 4px !important; }
+      #print-area .card-field-box { background-color: rgba(255, 255, 255, 0.42) !important; border: 0.5pt solid #1e3a8a !important; font-size: 7.5px !important; padding: 1.5px 4px !important; }
       #print-area .fin-report-sheet { width: 100% !important; max-width: 190mm !important; }
     }
   </style>
