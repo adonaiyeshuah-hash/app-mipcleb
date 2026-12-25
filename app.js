@@ -582,7 +582,9 @@ function sendGreetingWhatsApp() {
 }
 
 function renderCardPreview() {
-  const unit = state.units.find(function(u) { return u.id === activeUnitId; }) || state.units[0];
+  const m = state.members.find(function(x) { return x.id === selectedMemberId; }) || state.members.find(function(x) { return x.unitId === activeUnitId; });
+  const cardUnitId = m && m.unitId ? m.unitId : activeUnitId;
+  const unit = state.units.find(function(u) { return u.id === cardUnitId; }) || state.units[0];
   const isFilial = unit.id === "filial-boavista";
   const addrClean = isFilial
     ? "Rua Pedro Aldemar Bantim, 1636 - Dr. Silvio Botelho<br><strong>Boa Vista - RR • CEP: 69314-543</strong>"
@@ -593,7 +595,6 @@ function renderCardPreview() {
   document.getElementById("card-cnpj-site").textContent = "CNPJ: " + unit.cnpj + " | " + state.config.site;
   document.getElementById("card-statute-text").textContent = state.config.statuteText;
 
-  const m = state.members.find(function(x) { return x.id === selectedMemberId; }) || state.members.find(function(x) { return x.unitId === activeUnitId; });
   const qrContainer = document.getElementById("card-qrcode");
   qrContainer.innerHTML = "";
   if (!m) {
@@ -640,9 +641,7 @@ function renderCardPreview() {
     new QRCode(qrContainer, { text: qrPayload, width: 38, height: 38, correctLevel: QRCode.CorrectLevel.L });
   }
 }
-
-function openQrValidationModal() {
-  const m = state.members.find(function(x) { return x.id === selectedMemberId; });
+   const m = state.members.find(function(x) { return x.id === selectedMemberId; });
   const unit = state.units.find(function(u) { return u.id === activeUnitId; });
   if (!m) return;
   const hashCode = generateAuthHash(m.id + "|" + m.nome + "|" + unit.id);
