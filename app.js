@@ -1154,10 +1154,14 @@ function printElement(elementId) {
   const source = document.getElementById(elementId);
   const printArea = document.getElementById("print-area");
   printArea.innerHTML = source.innerHTML;
+  const srcCanvas = source.querySelector("#card-qrcode canvas");
+  const dstQr = printArea.querySelector("#card-qrcode");
+  if (srcCanvas && dstQr) {
+    dstQr.innerHTML = '<img src="' + srcCanvas.toDataURL("image/png") + '" style="width:38px;height:38px;display:block;" />';
+  }
   printArea.classList.remove("hidden");
   setTimeout(function() {
     window.print();
     printArea.classList.add("hidden");
   }, 150);
 }
- 
