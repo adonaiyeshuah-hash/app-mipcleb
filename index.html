@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MIPCLEB - Sistema de Gestão Eclesiástica</title>
+  <script>
+    (function() {
+      var u1 = "https://cdn." + "tailwindcss.com";
+      var u2 = "https://cdnjs." + "cloudflare.com" + "/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+      var u3 = "https://www." + "gstatic.com" + "/firebasejs/10.12.2/firebase-app-compact.js";
+      var u4 = "https://www." + "gstatic.com" + "/firebasejs/10.12.2/firebase-firestore-compact.js";
+      [u1, u2, u3, u4].forEach(function(src) {
+        var s = document.createElement("script");
+        s.src = src;
+        document.head.appendChild(s);
+      });
+    })();
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    .card-bg {
+      background: linear-gradient(135deg, #d7ecfb 0%, #a8d5f7 45%, #e3f2fd 100%) !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    canvas.sig-pad {
+      touch-action: none;
+      background: #ffffff;
+      border: 1px dashed #94a3b8;
+      border-radius: 0.5rem;
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 10mm; }
+      html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; height: auto !important; }
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      #print-area { position: absolute !important; top: 0 !important; left: 0 !important; width: 100% !important; display: flex !important; flex-direction: column !important; align-items: center !important; }
+      #print-area .print-card-sheet { width: 90mm !important; display: flex !important; flex-direction: column !important; gap: 0 !important; border: 0.6pt dashed #475569 !important; }
+      #print-area .print-card-face { width: 90mm !important; height: 60mm !important; min-height: 60mm !important; max-height: 60mm !important; padding: 3mm !important; border-radius: 0 !important; border: none !important; box-shadow: none !important; overflow: hidden !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; background: linear-gradient(135deg, #d7ecfb 0%, #a8d5f7 45%, #e3f2fd 100%) !important; }
+      #print-area .print-card-face.front { border-bottom: 0.6pt dashed #334155 !important; }
+      #print-area .card-field-box { background-color: rgba(255, 255, 255, 0.92) !important; }
+      #print-area .fin-report-sheet { width: 100% !important; max-width: 190mm !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
+
+  <!-- TELA DE BLOQUEIO POR CHAVE DE ACESSO -->
+  <div id="auth-lock-screen" class="fixed inset-0 bg-blue-950 z-[9999] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4">
+      <div class="w-14 h-14 rounded-full bg-blue-900 text-amber-400 font-bold flex items-center justify-center mx-auto text-sm shadow">MIPCLEB</div>
+      <div>
+        <h2 class="font-bold text-lg text-blue-950">Acesso Restrito à Diretoria</h2>
+        <p class="text-xs text-slate-500 mt-1">Ministério Pentecostal Cristo Liberta</p>
+      </div>
+      <input type="password" id="access-key-input" placeholder="Digite a Chave de Acesso" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-center text-sm font-semibold focus:outline-none focus:border-blue-900" />
+      <p id="access-key-error" class="text-xs text-rose-600 font-semibold hidden">Chave incorreta. Tente novamente.</p>
+      <button type="button" id="btn-unlock-system" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-semibold py-2.5 rounded-lg text-sm">Entrar no Sistema</button>
+      <p class="text-[11px] text-slate-400">Use a chave da Sede ou da Filial autorizada</p>
+    </div>
+  </div>
+
+  <header class="bg-blue-900 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img id="header-logo" src="" alt="Logo MIPCLEB" class="w-12 h-12 rounded-full bg-white object-contain p-1 hidden" />
+        <div id="header-logo-fallback" class="w-12 h-12 rounded-full bg-amber-400 text-blue-950 font-bold flex items-center justify-center text-xs shadow">MIPCLEB</div>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg leading-tight" id="header-church-name">Ministério Pentecostal Cristo Liberta - MIPCLEB</h1>
+          <p class="text-xs text-blue-200" id="header-unit-info">Sede Manaus - AM | CNPJ: 04.423.321/0001-50</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="bg-blue-800 px-2.5 py-2 rounded-lg flex items-center gap-1.5">
+          <span class="text-blue-200">Perfil:</span>
+          <select id="active-user-select" class="bg-blue-800 text-white font-semibold focus:outline-none"></select>
+        </div>
+        <div class="bg-blue-800 px-2.5 py-2 rounded-lg flex items-center gap-1.5">
+          <span class="text-blue-200">Unidade:</span>
+          <select id="unit-select" class="bg-blue-800 text-white font-semibold focus:outline-none"></select>
+        </div>
+        <span id="cloud-badge" class="px-2.5 py-1.5 rounded-full font-medium bg-amber-500/20 text-amber-200 border border-amber-400/40">Modo Local</span>
+      </div>
+    </div>
+    <nav class="bg-blue-950/70 border-t border-blue-800">
+      <div class="max-w-7xl mx-auto px-2 flex flex-wrap justify-center sm:justify-start gap-1 text-xs sm:text-sm">
+        <button type="button" class="tab-btn min-h-[44px] px-3 py-2 font-medium border-b-2 border-amber-400 text-amber-300" data-tab="secretaria">Secretaria</button>
+        <button type="button" class="tab-btn min-h-[44px] px-3 py-2 font-medium border-b-2 border-transparent text-blue-200" data-tab="tesouraria">Tesouraria</button>
+        <button type="button" class="tab-btn min-h-[44px] px-3 py-2 font-medium border-b-2 border-transparent text-blue-200" data-tab="comunicacao">Avisos & Escalas</button>
+        <button type="button" class="tab-btn min-h-[44px] px-3 py-2 font-medium border-b-2 border-transparent text-blue-200" data-tab="documentos">Documentos</button>
+        <button type="button" class="tab-btn min-h-[44px] px-3 py-2 font-medium border-b-2 border-transparent text-blue-200" data-tab="configuracoes">Configurações</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="max-w-7xl mx-auto w-full px-3 sm:px-4 py-5 flex-1">
+    <!-- SECRETARIA & CARTEIRINHA -->
+    <section id="tab-secretaria" class="tab-section space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 space-y-6">
+          <div class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 border-b pb-2">
+              <div>
+                <h2 class="text-base font-bold text-blue-900">Cartão de Membro (Frente e Verso)</h2>
+                <p class="text-[11px] text-slate-500">Assinado eletronicamente no app (dispensa assinatura física)</p>
+              </div>
+              <div class="flex gap-2 w-full sm:w-auto">
+                <button type="button" id="btn-test-qr" class="flex-1 sm:flex-none min-h-[44px] text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg font-semibold">Validar Credencial</button>
+                <button type="button" id="btn-print-card" class="flex-1 sm:flex-none min-h-[44px] text-xs bg-blue-900 hover:bg-blue-800 text-white px-3 py-2 rounded-lg font-semibold">Imprimir / Salvar PDF</button>
+              </div>
+            </div>
+            <div id="card-print-wrapper" class="flex justify-center">
+              <div class="print-card-sheet w-full max-w-[420px] space-y-3">
+                <div class="print-card-face front card-bg rounded-xl p-3 border border-blue-300 shadow-sm text-slate-900 flex flex-col justify-between">
+                  <div class="flex items-start gap-2 border-b border-blue-400/40 pb-1.5">
+                    <img id="card-logo" src="" class="w-10 h-10 object-contain bg-white/90 rounded p-0.5 hidden shrink-0" />
+                    <div id="card-logo-fallback" class="w-10 h-10 bg-blue-900 text-white font-bold text-[9px] rounded flex items-center justify-center text-center p-1 shrink-0">MIPCLEB</div>
+                    <div class="leading-tight flex-1 min-w-0">
+                      <div class="font-bold text-[10.5px] text-blue-950 truncate" id="card-church-title">Ministério Pentecostal Cristo Liberta - MIPCLEB</div>
+                      <div class="text-[7.5px] text-slate-800 leading-tight" id="card-address">Rua Alberto Carreira, 06 C - Nova República<br><strong>Manaus - AM • CEP: 69077-783</strong></div>
+                      <div class="text-[7.5px] text-slate-700" id="card-cnpj-site">CNPJ: 04.423.321/0001-50 | mipcleb.com.br</div>
+                    </div>
+                  </div>
+                  <div class="text-center font-extrabold text-[11px] tracking-wider text-blue-950 my-0.5">CARTÃO DE MEMBRO</div>
+                  <div class="flex gap-2.5 items-center my-0.5">
+                    <div class="w-16 h-20 bg-white border border-slate-400 rounded overflow-hidden flex items-center justify-center shrink-0">
+                      <img id="card-photo" src="" class="w-full h-full object-cover hidden" />
+                      <span id="card-photo-placeholder" class="text-[9px] text-slate-400 text-center px-1">Foto 3x4</span>
+                    </div>
+                    <div class="flex-1 space-y-1 text-[9px] min-w-0">
+                      <div>
+                        <span class="text-slate-600 block text-[7px] uppercase font-semibold">Nome</span>
+                        <div id="card-nome" class="card-field-box bg-white/90 px-1.5 py-0.5 rounded font-bold uppercase truncate">SELECIONE UM MEMBRO</div>
+                      </div>
+                      <div class="grid grid-cols-2 gap-1.5">
+                        <div>
+                          <span class="text-slate-600 block text-[7px] uppercase font-semibold">Função</span>
+                          <div id="card-funcao" class="card-field-box bg-white/90 px-1.5 py-0.5 rounded font-bold text-red-700 uppercase truncate">-</div>
+                        </div>
+                        <div>
+                          <span class="text-slate-600 block text-[7px] uppercase font-semibold">Expedida em</span>
+                          <div id="card-expedicao" class="card-field-box bg-white/90 px-1.5 py-0.5 rounded font-semibold">-</div>
+                        </div>
+                      </div>
+                      <div>
+                        <span class="text-slate-600 block text-[7px] uppercase font-semibold">Cidade</span>
+                        <div id="card-cidade" class="card-field-box bg-white/90 px-1.5 py-0.5 rounded font-semibold truncate">Manaus - AM</div>
+                      </div>
+                    </div>
+                  </div>
+                  <p id="card-statute-text" class="text-[6.8px] leading-tight text-slate-800 mt-1 text-justify">
+                    Este cartão será aceito em todo o território Nacional enquanto o portador viver de acordo com a doutrina bíblica e o Estatuto do Ministério Pentecostal Cristo Liberta.
+                  </p>
+                </div>
+                <div class="print-card-face back card-bg rounded-xl p-3 border border-blue-300 shadow-sm text-slate-900 flex flex-col justify-between">
+                  <div>
+                    <div class="text-center font-extrabold text-[10px] tracking-wider text-blue-950 border-b border-blue-400/40 pb-0.5 mb-1">DADOS CADASTRAIS</div>
+                    <div class="grid grid-cols-2 gap-1 text-[8px]">
+                      <div><span class="text-slate-600 block text-[7px]">Pai</span><div id="card-pai" class="card-field-box bg-white/90 px-1.5 py-0.5 rounded truncate">-</div></div>
+                      <div><span class="text-slate-600 block text-[7px]">Mãe</span><div id="card-mae" class="card-field-box bg-white/90 px-1.5 py-0.5 rounded truncate">-</div></div>
+                      <div><span class="text-slate-600 block text-[7px]">Naturalidade</span><div id="card-naturalidade" class="card-field-box bg-white/90 px-1.5 py-0.5 rounded truncate">-</div></div>
+                      <div><span class="text-slate-600 block text-[7px]">Nacionalidade</span><div id="card-nacionalidade" class="card-field-box bg-white/90 px-1.5 py-0.5 rounded truncate">Brasileira</div></div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1 text-[8px] mt-1">
+                      <div><span class="text-slate-600 block text-[7px]">Estado Civil</span><div id="card-estadocivil" class="card-field-box bg-white/90 px-1.5 py-0.5 rounded truncate">-</div></div>
+                      <div><span class="text-slate-600 block text-[7px]">Nascimento</span><div id="card-nascimento" class="card-field-box bg-white/90 px-1.5 py-0.5 rounded truncate">-</div></div>
+                      <div><span class="text-slate-600 block text-[7px]">CPF</span><div id="card-cpf" class="card-field-box bg-white/90 px-1.5 py-0.5 rounded truncate">-</div></div>
+                    </div>
+                    <div class="flex items-end gap-1.5 mt-1">
+                      <div class="grid grid-cols-3 gap-1 text-[8px] flex-1 min-w-0">
+                        <div><span class="text-slate-600 block text-[7px]">RG</span><div id="card-rg" class="card-field-box bg-white/90 px-1.5 py-0.5 rounded truncate">-</div></div>
+                        <div><span class="text-slate-600 block text-[7px]">Batismo</span><div id="card-batismo" class="card-field-box bg-white/90 px-1.5 py-0.5 rounded truncate">-</div></div>
+                        <div><span class="text-slate-600 block text-[7px]">Membro desde</span><div id="card-membrodesde" class="card-field-box bg-white/90 px-1.5 py-0.5 rounded truncate">-</div></div>
+                      </div>
+                      <div id="card-qrcode" class="bg-white p-0.5 rounded border border-slate-300 shrink-0 w-[44px] h-[44px] flex items-center justify-center"></div>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2 pt-1 mt-1 text-center text-[6.8px] font-bold text-blue-950">
+                    <div class="bg-white/80 rounded px-1 py-0.5 border border-emerald-600/40 leading-tight"><span id="card-sign-pastor">Adonai de Moura Mendes</span></div>
+                    <div class="bg-white/80 rounded px-1 py-0.5 border border-emerald-600/40 leading-tight"><span id="card-sign-secretaria">Sabrina do Nascimento Mendes</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="text-base font-bold text-blue-900">Membros Cadastrados</h2>
+                <p class="text-[11px] text-slate-500">Clique em "Felicitações WA" para gerar cartão/mensagem com logo e pastor da unidade</p>
+              </div>
+              <input type="text" id="member-search" placeholder="Buscar por nome ou função..." class="border rounded-lg px-3 py-2 text-xs w-full sm:w-56" />
+            </div>
+            <div id="members-list-container" class="divide-y text-xs"></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white p-4 sm:p-5 rounded-xl shadow-sm border border-slate-200">
+          <h2 class="text-base font-bold text-blue-900 mb-4 border-b pb-2">Cadastrar / Editar Membro</h2>
+          <form id="member-form" class="space-y-3 text-sm">
+            <input type="hidden" id="m-id" />
+            <div><label class="block text-xs font-semibold text-slate-600">Nome Completo *</label><input type="text" id="m-nome" required class="w-full border rounded-lg px-3 py-2 mt-1" placeholder="Ex: Sabrina do Nascimento Mendes" /></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600">Função / Cargo *</label><input type="text" id="m-funcao" required class="w-full border rounded-lg px-3 py-2 mt-1" placeholder="Ex: Membro, Diácono, Pastor" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600">Situação</label><select id="m-status" class="w-full border rounded-lg px-3 py-2 mt-1 bg-white"><option value="Ativo">Ativo (Regular)</option><option value="Inativo">Inativo / Suspenso</option></select></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600">Cidade / UF</label><input type="text" id="m-cidade" class="w-full border rounded-lg px-3 py-2 mt-1" placeholder="Manaus - AM" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600">Expedida em</label><input type="date" id="m-expedicao" class="w-full border rounded-lg px-3 py-2 mt-1" /></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600">Nome do Pai</label><input type="text" id="m-pai" class="w-full border rounded-lg px-3 py-2 mt-1" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600">Nome da Mãe</label><input type="text" id="m-mae" class="w-full border rounded-lg px-3 py-2 mt-1" /></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600">Naturalidade</label><input type="text" id="m-naturalidade" class="w-full border rounded-lg px-3 py-2 mt-1" placeholder="Cidade - UF" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600">Nacionalidade</label><input type="text" id="m-nacionalidade" value="Brasileiro(a)" class="w-full border rounded-lg px-3 py-2 mt-1" /></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600">Estado Civil</label><select id="m-estadocivil" class="w-full border rounded-lg px-2 py-2 mt-1 bg-white"><option>Solteiro(a)</option><option>Casado(a)</option><option>Viúvo(a)</option><option>Divorciado(a)</option></select></div>
+              <div><label class="block text-xs font-semibold text-slate-600">Data de Nascimento</label><input type="date" id="m-nascimento" class="w-full border rounded-lg px-2 py-2 mt-1" /></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600">CPF</label><input type="text" id="m-cpf" class="w-full border rounded-lg px-3 py-2 mt-1" placeholder="000.000.000-00" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600">RG</label><input type="text" id="m-rg" class="w-full border rounded-lg px-3 py-2 mt-1" /></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600">Batismo em Águas</label><input type="date" id="m-batismo" class="w-full border rounded-lg px-3 py-2 mt-1" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600">Membro Desde</label><input type="date" id="m-membrodesde" class="w-full border rounded-lg px-3 py-2 mt-1" /></div>
+            </div>
+            <div><label class="block text-xs font-semibold text-slate-600">WhatsApp (com DDD)</label><input type="text" id="m-whatsapp" class="w-full border rounded-lg px-3 py-2 mt-1" placeholder="92999999999" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600">Foto 3x4 do Membro</label><input type="file" id="m-foto" accept="image/*" class="w-full text-xs mt-1" /></div>
+            <div class="flex gap-2 pt-2">
+              <button type="submit" class="flex-1 min-h-[44px] bg-blue-900 hover:bg-blue-800 text-white font-semibold py-2 rounded-lg">Salvar Membro</button>
+              <button type="button" id="btn-reset-member" class="min-h-[44px] px-4 py-2 border rounded-lg hover:bg-slate-50">Limpar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TESOURARIA -->
+    <section id="tab-tesouraria" class="tab-section hidden space-y-6">
+      <div id="tesouraria-restricted-msg" class="hidden bg-amber-50 border border-amber-300 text-amber-800 p-4 rounded-xl text-sm">Seu perfil atual possui acesso restrito a esta área financeira.</div>
+      <div id="tesouraria-content" class="space-y-6">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="bg-white p-4 rounded-xl border-l-4 border-emerald-500 shadow-sm"><span class="text-xs text-slate-500">Total Entradas</span><p id="fin-total-in" class="text-lg font-bold text-emerald-600 mt-1">R$ 0,00</p></div>
+          <div class="bg-white p-4 rounded-xl border-l-4 border-rose-500 shadow-sm"><span class="text-xs text-slate-500">Total Saídas</span><p id="fin-total-out" class="text-lg font-bold text-rose-600 mt-1">R$ 0,00</p></div>
+          <div class="bg-white p-4 rounded-xl border-l-4 border-blue-800 shadow-sm"><span class="text-xs text-slate-500">Saldo Caixa Físico</span><p id="fin-saldo-caixa" class="text-lg font-bold text-blue-900 mt-1">R$ 0,00</p></div>
+          <div class="bg-white p-4 rounded-xl border-l-4 border-indigo-600 shadow-sm"><span class="text-xs text-slate-500">Saldo Banco</span><p id="fin-saldo-banco" class="text-lg font-bold text-indigo-700 mt-1">R$ 0,00</p></div>
+        </div>
+        <div class="bg-white p-4 sm:p-5 rounded-xl border shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+            <div><h2 class="text-base font-bold text-blue-900">Gráficos das Movimentações Financeiras</h2><p class="text-xs text-slate-500" id="fin-chart-unit-label">Resumo gráfico da unidade selecionada</p></div>
+          </div>
+          <div id="finance-charts-container" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-4 bg-white p-4 sm:p-5 rounded-xl border shadow-sm">
+            <h2 class="text-base font-bold text-blue-900 mb-3 border-b pb-2">Novo Lançamento</h2>
+            <form id="finance-form" class="space-y-3 text-sm">
+              <div class="grid grid-cols-2 gap-2">
+                <div><label class="block text-xs font-semibold text-slate-600">Tipo</label><select id="t-tipo" class="w-full border rounded-lg px-2 py-2 mt-1 bg-white"><option value="entrada">Entrada (+)</option><option value="saida">Saída (-)</option></select></div>
+                <div><label class="block text-xs font-semibold text-slate-600">Conta / Local</label><select id="t-conta" class="w-full border rounded-lg px-2 py-2 mt-1 bg-white"><option value="caixa">Caixa Físico</option><option value="banco">Conta Bancária</option></select></div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div><label class="block text-xs font-semibold text-slate-600">Data *</label><input type="date" id="t-data" required class="w-full border rounded-lg px-2 py-2 mt-1" /></div>
+                <div><label class="block text-xs font-semibold text-slate-600">Valor (R$) *</label><input type="number" step="0.01" id="t-valor" required class="w-full border rounded-lg px-2 py-2 mt-1" placeholder="0,00" /></div>
+              </div>
+              <div><label class="block text-xs font-semibold text-slate-600">Categoria</label><select id="t-categoria" class="w-full border rounded-lg px-2 py-2 mt-1 bg-white"></select></div>
+              <div><label class="block text-xs font-semibold text-slate-600">Descrição / Dizimista *</label><input type="text" id="t-desc" required class="w-full border rounded-lg px-3 py-2 mt-1" placeholder="Ex: Dízimo - João Silva" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600">WhatsApp para Recibo (Opcional)</label><input type="text" id="t-whatsapp" class="w-full border rounded-lg px-3 py-2 mt-1" placeholder="92999999999" /></div>
+              <button type="submit" class="w-full min-h-[44px] bg-blue-900 hover:bg-blue-800 text-white font-semibold py-2 rounded-lg">Registrar Movimentação</button>
+            </form>
+          </div>
+          <div class="lg:col-span-8 bg-white p-4 sm:p-5 rounded-xl border shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 border-b pb-2">
+              <h2 class="text-base font-bold text-blue-900">Extrato de Movimentações</h2>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-print-finance" class="min-h-[44px] text-xs bg-blue-900 hover:bg-blue-800 text-white px-3 py-2 rounded-lg font-semibold">Imprimir / Salvar PDF Colorido</button>
+                <button type="button" id="btn-export-csv" class="min-h-[44px] text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg font-semibold">Exportar Planilha (CSV)</button>
+              </div>
+            </div>
+            <div id="finance-list-container" class="divide-y text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AVISOS & ESCALAS -->
+    <section id="tab-comunicacao" class="tab-section hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white p-4 sm:p-5 rounded-xl border shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2"><h2 class="text-base font-bold text-blue-900">Mural de Avisos</h2><button type="button" id="btn-share-avisos" class="min-h-[44px] text-xs bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg font-semibold">Enviar no WhatsApp</button></div>
+          <form id="aviso-form" class="flex gap-2 text-sm"><input type="text" id="aviso-texto" required placeholder="Digite o aviso da semana..." class="flex-1 border rounded-lg px-3 py-2" /><button type="submit" class="min-h-[44px] bg-blue-900 text-white px-4 py-2 rounded-lg font-semibold">Adicionar</button></form>
+          <ul id="avisos-list" class="space-y-2 text-sm"></ul>
+        </div>
+        <div class="bg-white p-4 sm:p-5 rounded-xl border shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2"><h2 class="text-base font-bold text-blue-900">Escalas de Culto</h2><button type="button" id="btn-share-escalas" class="min-h-[44px] text-xs bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-lg font-semibold">Enviar Escala WhatsApp</button></div>
+          <form id="escala-form" class="space-y-2 text-sm">
+            <div class="grid grid-cols-2 gap-2"><input type="date" id="escala-data" required class="border rounded-lg px-2 py-2" /><input type="text" id="escala-depto" required placeholder="Dept. (Louvor, Portaria)" class="border rounded-lg px-2 py-2" /></div>
+            <div class="flex gap-2"><input type="text" id="escala-pessoa" required placeholder="Nomes dos escalados" class="flex-1 border rounded-lg px-3 py-2" /><button type="submit" class="min-h-[44px] bg-blue-900 text-white px-4 rounded-lg font-bold">+</button></div>
+          </form>
+          <div id="escalas-list" class="space-y-2 text-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOCUMENTOS & ARQUIVO -->
+    <section id="tab-documentos" class="tab-section hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white p-4 sm:p-5 rounded-xl border shadow-sm space-y-4">
+          <h2 class="text-base font-bold text-blue-900 border-b pb-2">Emissão e Assinatura de Documentos (3 Modos)</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div><label class="block text-xs font-semibold text-slate-600">Modelo de Documento</label><select id="doc-template" class="w-full border rounded-lg px-3 py-2 mt-1 bg-white"><option value="ata">Ata da Diretoria Executiva Geral</option><option value="balancete">Balancete Mensal da Tesouraria</option><option value="recomendacao">Carta de Recomendação de Membro</option><option value="recibo">Recibo / Ajuda de Custo</option></select></div>
+            <div><label class="block text-xs font-semibold text-slate-600">Modo de Assinatura</label><select id="doc-sign-mode" class="w-full border rounded-lg px-3 py-2 mt-1 bg-white"><option value="app">Modo 1: Assinatura Eletrônica no App</option><option value="govbr">Modo 2: PDF Limpo para Gov.br / ICP-Brasil</option><option value="api">Modo 3: Envio Externo (Clicksign / Autentique)</option></select></div>
+          </div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Conteúdo do Documento</label><textarea id="doc-body" rows="7" class="w-full border rounded-lg p-3 text-sm font-serif"></textarea></div>
+          <div id="sign-mode-app" class="bg-slate-50 p-3 rounded-lg border space-y-3">
+            <div class="flex items-center justify-between"><span class="text-xs font-bold text-blue-900">Assinar na Tela com o Dedo / Mouse</span><button type="button" id="btn-clear-sig" class="min-h-[36px] text-xs text-rose-600 font-semibold px-2">Limpar Traço</button></div>
+            <canvas id="sig-canvas" width="460" height="110" class="sig-pad w-full h-28"></canvas>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="btn-apply-sig" class="flex-1 min-h-[44px] bg-blue-900 text-white text-xs px-4 py-2 rounded-lg font-semibold">Carimbar Assinatura + Hash</button>
+              <button type="button" id="btn-notify-sig" class="flex-1 min-h-[44px] bg-green-600 text-white text-xs px-3 py-2 rounded-lg font-semibold">Avisar no WhatsApp</button>
+            </div>
+          </div>
+          <div id="sign-mode-govbr" class="hidden bg-blue-50 p-3 rounded-lg border border-blue-200 text-xs space-y-1"><p class="font-semibold text-blue-900">Modo Gov.br / Certificado ICP-Brasil:</p><p class="text-slate-700">Salve o PDF limpo abaixo e assine gratuitamente pelo app ou site oficial <strong>assinador.iti.br</strong>.</p></div>
+          <div id="sign-mode-api" class="hidden bg-purple-50 p-3 rounded-lg border border-purple-200 text-xs space-y-2"><p class="font-semibold text-purple-900">Integração via API (Autentique / ZapSign / Clicksign):</p><input type="text" id="api-webhook-url" placeholder="Cole sua URL de Webhook / API Key..." class="w-full border rounded px-3 py-2 bg-white" /></div>
+          <div id="doc-print-box" class="border rounded-lg p-4 bg-white space-y-3">
+            <div class="text-center border-b pb-2"><h3 class="font-bold text-sm uppercase" id="doc-print-header">MINISTÉRIO PENTECOSTAL CRISTO LIBERTA - MIPCLEB</h3><p class="text-xs text-slate-600" id="doc-print-subheader">CNPJ: 04.423.321/0001-50</p></div>
+            <div id="doc-print-content" class="text-sm whitespace-pre-line font-serif leading-relaxed"></div>
+            <div id="doc-signature-stamp" class="hidden border-t pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+              <div><img id="doc-sig-img" class="h-12 object-contain mb-1" /><p class="font-bold text-slate-800" id="doc-sig-meta"></p></div>
+              <div class="font-mono text-[10px] bg-slate-100 p-2 rounded"><span class="block font-bold text-emerald-700">ASSINATURA ELETRÔNICA VÁLIDA</span><span id="doc-sig-hash"></span></div>
+            </div>
+          </div>
+          <button type="button" id="btn-print-doc" class="w-full min-h-[44px] bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2 rounded-lg text-sm">Imprimir / Salvar Documento em PDF</button>
+        </div>
+        <div class="lg:col-span-5 bg-white p-4 sm:p-5 rounded-xl border shadow-sm space-y-4">
+          <h2 class="text-base font-bold text-blue-900 border-b pb-2">Arquivo Digital (Pastas da Igreja)</h2>
+          <form id="archive-form" class="space-y-2.5 text-sm bg-slate-50 p-3 rounded-lg border">
+            <div><label class="block text-xs font-semibold text-slate-600">Pasta</label><select id="arc-pasta" class="w-full border rounded-lg px-2 py-2 mt-1 bg-white"><option>Jurídico e Cartório (Estatuto, Atas, CNPJ)</option><option>Contabilidade e Conselho Fiscal</option><option>Bancos e Caixa Econômica</option><option>Imóveis, Obras e Patrimônio</option><option>Secretaria e Modelos</option></select></div>
+            <div><label class="block text-xs font-semibold text-slate-600">Título do Documento *</label><input type="text" id="arc-titulo" required placeholder="Ex: Ata de Posse / Cartão CNPJ" class="w-full border rounded-lg px-3 py-2 mt-1 bg-white" /></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-xs font-semibold text-slate-600">Validade (Opcional)</label><input type="date" id="arc-validade" class="w-full border rounded-lg px-2 py-2 mt-1 bg-white" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600">Anexar Arquivo</label><input type="file" id="arc-file" accept=".pdf,image/*" class="w-full text-xs mt-2" /></div>
+            </div>
+            <button type="submit" class="w-full min-h-[44px] bg-blue-900 text-white font-semibold py-2 rounded-lg text-xs">Arquivar na Pasta</button>
+          </form>
+          <div class="space-y-2">
+            <select id="arc-filter" class="w-full border rounded-lg px-2.5 py-2 text-xs bg-white"><option value="TODAS">Todas as Pastas</option><option>Jurídico e Cartório (Estatuto, Atas, CNPJ)</option><option>Contabilidade e Conselho Fiscal</option><option>Bancos e Caixa Econômica</option><option>Imóveis, Obras e Patrimônio</option><option>Secretaria e Modelos</option></select>
+            <div id="archive-list" class="space-y-2 max-h-96 overflow-y-auto text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONFIGURAÇÕES & BACKUP -->
+    <section id="tab-configuracoes" class="tab-section hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white p-4 sm:p-5 rounded-xl border shadow-sm space-y-4 text-sm">
+          <h2 class="text-base font-bold text-blue-900 border-b pb-2">Configurações Institucionais</h2>
+          <div><label class="block text-xs font-semibold text-slate-600">Nome da Igreja</label><input type="text" id="cfg-church-name" class="w-full border rounded-lg px-3 py-2 mt-1" /></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold text-slate-600">Pastor Presidente</label><input type="text" id="cfg-pastor" class="w-full border rounded-lg px-3 py-2 mt-1" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600">1ª Secretária (Sede)</label><input type="text" id="cfg-secretaria" class="w-full border rounded-lg px-3 py-2 mt-1" /></div>
+          </div>
+          <div><label class="block text-xs font-semibold text-slate-600">Logo Oficial (Upload PNG/JPG)</label><input type="file" id="cfg-logo-input" accept="image/*" class="w-full text-xs mt-1" /></div>
+          <div><label class="block text-xs font-semibold text-slate-600">Texto Estatutário da Carteirinha</label><textarea id="cfg-statute" rows="2" class="w-full border rounded-lg p-2 mt-1 text-xs"></textarea></div>
+          <button type="button" id="btn-save-config" class="w-full min-h-[44px] bg-blue-900 text-white px-4 py-2 rounded-lg font-semibold text-xs">Salvar Configurações</button>
+        </div>
+        <div class="bg-white p-4 sm:p-5 rounded-xl border shadow-sm space-y-4 text-sm">
+          <h2 class="text-base font-bold text-blue-900 border-b pb-2">Backup Local & Nuvem (Firebase)</h2>
+          <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-lg space-y-2">
+            <h3 class="font-bold text-emerald-900 text-xs uppercase">1. Backup Local em Arquivo (JSON)</h3>
+            <p class="text-xs text-slate-700">Salve uma cópia de segurança completa no seu computador ou Google Drive.</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="btn-download-backup" class="flex-1 min-h-[44px] bg-emerald-700 text-white px-3 py-2 rounded-lg text-xs font-semibold">Baixar Backup Agora</button>
+              <label class="flex-1 min-h-[44px] flex items-center justify-center bg-white border border-emerald-600 text-emerald-800 px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer">Restaurar Backup<input type="file" id="input-restore-backup" accept=".json" class="hidden" /></label>
+            </div>
+          </div>
+          <div class="bg-blue-50 border border-blue-200 p-3 rounded-lg space-y-2">
+            <h3 class="font-bold text-blue-900 text-xs uppercase">2. Conexão Nuvem em Tempo Real (Firebase)</h3>
+            <p class="text-xs text-slate-700">Cole o JSON do Firebase para sincronizar Sede (Manaus) e Filial (Boa Vista):</p>
+            <textarea id="firebase-config-input" rows="3" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "..."}' class="w-full border rounded p-2 text-xs font-mono bg-white"></textarea>
+            <button type="button" id="btn-connect-firebase" class="w-full min-h-[44px] bg-blue-900 text-white px-4 py-2 rounded-lg text-xs font-semibold">Conectar & Sincronizar Nuvem</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-banner" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs px-4 py-2.5 rounded-full shadow-lg hidden z-50"></div>
+
+  <!-- MODAL DE VALIDAÇÃO QR -->
+  <div id="qr-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center space-y-3 shadow-xl">
+      <div id="qr-modal-badge" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">CREDENCIAL VÁLIDA</div>
+      <h3 class="font-bold text-lg text-blue-950" id="qr-modal-name">-</h3>
+      <p class="text-xs text-slate-600" id="qr-modal-details">-</p>
+      <p class="text-[11px] font-mono bg-slate-100 p-2 rounded" id="qr-modal-code">-</p>
+      <button type="button" id="btn-close-qr" class="w-full min-h-[44px] bg-blue-900 text-white py-2 rounded-lg text-sm font-semibold">Fechar</button>
+    </div>
+  </div>
+
+  <!-- MODAL DE CARTÃO DE FELICITAÇÕES COM LOGO E PASTOR DA UNIDADE -->
+  <div id="greeting-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b pb-2"><h3 class="font-bold text-blue-950 text-sm">Cartão de Felicitações Oficial</h3><button type="button" id="btn-close-greeting" class="text-xs font-bold text-slate-500 hover:text-slate-800 px-2 py-1">✕</button></div>
+      <div class="flex justify-center"><canvas id="greeting-canvas" width="600" height="420" class="w-full rounded-xl border border-blue-200 shadow-sm"></canvas></div>
+      <p class="text-[11px] text-slate-500 text-center">Baixe a imagem com a logo oficial para enviar junto com a mensagem no WhatsApp.</p>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" id="btn-download-greeting" class="flex-1 min-h-[44px] bg-blue-900 hover:bg-blue-800 text-white text-xs font-semibold py-2 px-3 rounded-lg">1. Baixar Imagem</button>
+        <button type="button" id="btn-send-greeting-wa" class="flex-1 min-h-[44px] bg-green-600 hover:bg-green-700 text-white text-xs font-semibold py-2 px-3 rounded-lg">2. Abrir WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="print-area" class="hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>
