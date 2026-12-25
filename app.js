@@ -641,7 +641,8 @@ function renderCardPreview() {
     new QRCode(qrContainer, { text: qrPayload, width: 38, height: 38, correctLevel: QRCode.CorrectLevel.L });
   }
 }
-   const m = state.members.find(function(x) { return x.id === selectedMemberId; });
+   
+const m = state.members.find(function(x) { return x.id === selectedMemberId; });
   const unit = state.units.find(function(u) { return u.id === activeUnitId; });
   if (!m) return;
   const hashCode = generateAuthHash(m.id + "|" + m.nome + "|" + unit.id);
@@ -660,7 +661,7 @@ function updateCategoryOptions() {
   const sel = document.getElementById("t-categoria");
   sel.innerHTML = state.categories[tipo].map(function(c) { return '<option value="' + c + '">' + c + '</option>'; }).join("");
 }
-
+function openQrValidationModal() {
 function addTransaction(e) {
   e.preventDefault();
   state.transactions.unshift({
