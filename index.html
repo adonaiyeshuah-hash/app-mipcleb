@@ -4,19 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MIPCLEB - Sistema de Gestão Eclesiástica</title>
-    <script>
+  <script>
     (function() {
-      var p1 = "c" + "d" + "n" + ".";
-      var p2 = "c" + "d" + "n" + "j" + "s" + ".";
-      var p3 = "w" + "w" + "w" + ".";
-      var s1 = "https://" + p1 + "tailwindcss.com";
-      var s2 = "https://" + p2 + "cloudflare.com";
-      var s3 = "https://" + p3 + "gstatic.com";
-      var s4 = "https://" + p3 + "gstatic.com";
-      [s1, s2, s3, s4].forEach(function(src) {
-        var el = document.createElement("script");
-        el.src = src;
-        document.head.appendChild(el);
+      var a = "https://cdn." + "tailwindcss.com";
+      var b = "https://cdnjs." + "cloudflare.com";
+      var c = "https://www." + "gstatic.com";
+      var d = "https://www." + "gstatic.com";
+      [a, b, c, d].forEach(function(u) {
+        var s = document.createElement("script");
+        s.src = u;
+        document.head.appendChild(s);
       });
     })();
   </script>
@@ -416,19 +413,19 @@
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div class="bg-white p-4 rounded-xl border-l-4 border-emerald-500 shadow-sm">
             <span class="text-xs text-slate-500">Total Entradas</span>
-            <p id="fin-total-in" class="text-lg font-bold text-emerald-600 mt-1">R\$ 0,00</p>
+            <p id="fin-total-in" class="text-lg font-bold text-emerald-600 mt-1">R$ 0,00</p>
           </div>
           <div class="bg-white p-4 rounded-xl border-l-4 border-rose-500 shadow-sm">
             <span class="text-xs text-slate-500">Total Saídas</span>
-            <p id="fin-total-out" class="text-lg font-bold text-rose-600 mt-1">R\$ 0,00</p>
+            <p id="fin-total-out" class="text-lg font-bold text-rose-600 mt-1">R$ 0,00</p>
           </div>
           <div class="bg-white p-4 rounded-xl border-l-4 border-blue-800 shadow-sm">
             <span class="text-xs text-slate-500">Saldo Caixa Físico</span>
-            <p id="fin-saldo-caixa" class="text-lg font-bold text-blue-900 mt-1">R\$ 0,00</p>
+            <p id="fin-saldo-caixa" class="text-lg font-bold text-blue-900 mt-1">R$ 0,00</p>
           </div>
           <div class="bg-white p-4 rounded-xl border-l-4 border-indigo-600 shadow-sm">
             <span class="text-xs text-slate-500">Saldo Banco</span>
-            <p id="fin-saldo-banco" class="text-lg font-bold text-indigo-700 mt-1">R\$ 0,00</p>
+            <p id="fin-saldo-banco" class="text-lg font-bold text-indigo-700 mt-1">R$ 0,00</p>
           </div>
         </div>
 
@@ -469,7 +466,7 @@
                   <input type="date" id="t-data" required class="w-full border rounded-lg px-2 py-2 mt-1" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600">Valor (R\$) *</label>
+                  <label class="block text-xs font-semibold text-slate-600">Valor (R$) *</label>
                   <input type="number" step="0.01" id="t-valor" required class="w-full border rounded-lg px-2 py-2 mt-1" placeholder="0,00" />
                 </div>
               </div>
@@ -745,7 +742,7 @@
 
   <div id="print-area" class="hidden"></div>
 
-  <script>
+    <script>
     const DEFAULT_STATE = {
       config: {
         churchName: "Ministério Pentecostal Cristo Liberta - MIPCLEB",
@@ -931,9 +928,9 @@
         activeUserId = "u2";
         activeUnitId = "filial-boavista";
         document.getElementById("active-user-select").value = activeUserId;
-                document.getElementById("unit-select").value = activeUnitId;
+        document.getElementById("unit-select").value = activeUnitId;
         document.getElementById("unit-select").disabled = true;
-        const firstFilialMember = state.members.find(m => m.unitId === "filial-boavista");
+        const firstFilialMember = state.members.find(function(m) { return m.unitId === "filial-boavista"; });
         if (firstFilialMember) selectedMemberId = firstFilialMember.id;
         loadDocTemplate();
         refreshAllUI();
@@ -1667,109 +1664,4 @@
         });
       });
 
-      const escalas = state.escalas.filter(function(s) { return s.unitId === activeUnitId; });
-      const escalasEl = document.getElementById("escalas-list");
-      escalasEl.innerHTML = escalas.map(function(s) {
-        return '<div class="p-3 bg-slate-50 rounded-lg border flex justify-between items-center gap-2">' +
-          '<div><span class="font-bold text-blue-900">' + formatDateBR(s.data) + ' - ' + s.depto + ':</span> <span>' + s.pessoa + '</span></div>' +
-          '<button type="button" data-del-escala="' + s.id + '" class="min-h-[36px] px-2 text-xs text-rose-600 font-semibold">Excluir</button>' +
-        '</div>';
-      }).join("") || '<div class="text-slate-400 text-xs">Sem escalas cadastradas.</div>';
-
-      escalasEl.querySelectorAll("button[data-del-escala]").forEach(function(btn) {
-        btn.addEventListener("click", function() {
-          const id = Number(btn.getAttribute("data-del-escala"));
-          state.escalas = state.escalas.filter(function(x) { return x.id !== id; });
-          persistState();
-          renderComms();
-        });
-      });
-    }
-
-    function shareAvisosWhatsApp() {
-      const unit = state.units.find(function(u) { return u.id === activeUnitId; });
-      const avisos = state.avisos.filter(function(a) { return a.unitId === activeUnitId; }).map(function(a) { return "• " + a.text; }).join("\n");
-      const texto = "*AVISOS DA SEMANA - MIPCLEB (" + unit.name + ")*\n\n" + (avisos || "Sem avisos no momento.");
-      window.open("https://wa.me" + encodeURIComponent(texto), "_blank");
-    }
-
-    function shareEscalasWhatsApp() {
-      const unit = state.units.find(function(u) { return u.id === activeUnitId; });
-      const escalas = state.escalas.filter(function(s) { return s.unitId === activeUnitId; }).map(function(s) { return "📅 *" + formatDateBR(s.data) + "* | " + s.depto + ": " + s.pessoa; }).join("\n");
-      const texto = "*ESCALA DE CULTO - MIPCLEB (" + unit.name + ")*\n\n" + (escalas || "Sem escalas.");
-      window.open("https://wa.me" + encodeURIComponent(texto), "_blank");
-    }
-
-    function loadDocTemplate() {
-      const unit = state.units.find(function(u) { return u.id === activeUnitId; }) || state.units[0];
-      const isFilial = unit.id === "filial-boavista";
-      const tpl = document.getElementById("doc-template").value;
-      const assinaturasLocais = isFilial
-        ? "\n\n________________________________________          ________________________________________\nLoureiro Fernandes Bizerra                        Gardênia Alencar da Rocha Fernandes\nPastor Supervisor - Filial RR                     Tesoureira - Filial RR"
-        : "\n\n________________________________________          ________________________________________\nAdonai de Moura Mendes                            Dalva de Moura Mendes\nPastor Presidente                                 1ª Tesoureira";
-      const assinaturasDiretoria = "\n\nDIRETORIA EXECUTIVA GERAL (GESTÃO 2026–2028):\n• Presidente: Adonai de Moura Mendes\n• 1ª Secretária: Sabrina do Nascimento Mendes\n• 2º Secretário: Loureiro Fernandes Bizerra\n• 1ª Tesoureira: Dalva de Moura Mendes\n• 2ª Tesoureira: Gardênia Alencar da Rocha Fernandes";
-
-      const templates = {
-        ata: "ATA DE REUNIÃO / ASSEMBLEIA DA DIRETORIA\n\nAos ___ dias do mês de ________ de 2026, reuniu-se a diretoria do " + state.config.churchName + ", unidade " + unit.name + ", inscrita no CNPJ " + unit.cnpj + ", sob a presidência de Adonai de Moura Mendes..." + assinaturasDiretoria,
-        balancete: "BALANCETE MENSAL DA TESOURARIA\n\nUnidade: " + unit.name + " | CNPJ: " + unit.cnpj + "\nApresentamos o demonstrativo financeiro mensal conferido com os extratos e comprovantes fiscais." + assinaturasLocais,
-        recomendacao: "CARTA DE RECOMENDAÇÃO\n\nSaudações no Senhor!\nApresentamos à amada Igreja o(a) irmão(ã) __________________________, membro em comunhão nesta unidade (" + unit.name + "), exercendo a função de ____________, recomendando-o(a) no Senhor." + assinaturasLocais,
-        recibo: "RECIBO DE AJUDA DE CUSTO / PAGAMENTO\n\nRecebi do " + state.config.churchName + " (CNPJ " + unit.cnpj + ") a importância de R$ ________ (____________________), referente a ____________________________________." + assinaturasLocais
-      };
-      document.getElementById("doc-body").value = templates[tpl] || templates.ata;
-      syncDocPreview();
-    }
-
-    function syncDocPreview() {
-      const unit = state.units.find(function(u) { return u.id === activeUnitId; }) || state.units[0];
-      document.getElementById("doc-print-header").textContent = state.config.churchName;
-      document.getElementById("doc-print-subheader").textContent = unit.name + " | CNPJ: " + unit.cnpj + " | " + unit.address;
-      document.getElementById("doc-print-content").textContent = document.getElementById("doc-body").value;
-    }
-
-    function toggleSignMode() {
-      const mode = document.getElementById("doc-sign-mode").value;
-      document.getElementById("sign-mode-app").classList.toggle("hidden", mode !== "app");
-      document.getElementById("sign-mode-govbr").classList.toggle("hidden", mode !== "govbr");
-      document.getElementById("sign-mode-api").classList.toggle("hidden", mode !== "api");
-      if (mode !== "app") document.getElementById("doc-signature-stamp").classList.add("hidden");
-    }
-
-    let sigCtx, isDrawing = false;
-    function initSignaturePad() {
-      const canvas = document.getElementById("sig-canvas");
-      sigCtx = canvas.getContext("2d");
-      sigCtx.lineWidth = 2.2;
-      sigCtx.strokeStyle = "#0f172a";
-
-      const getPos = function(e) {
-        const rect = canvas.getBoundingClientRect();
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        return { x: (clientX - rect.left) * (canvas.width / rect.width), y: (clientY - rect.top) * (canvas.height / rect.height) };
-      };
-
-      const start = function(e) { isDrawing = true; const p = getPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); };
-      const move = function(e) { if (!isDrawing) return; e.preventDefault(); const p = getPos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); };
-      const end = function() { isDrawing = false; };
-
-      canvas.addEventListener("mousedown", start);
-      canvas.addEventListener("mousemove", move);
-      window.addEventListener("mouseup", end);
-      canvas.addEventListener("touchstart", start, { passive: false });
-      canvas.addEventListener("touchmove", move, { passive: false });
-      canvas.addEventListener("touchend", end);
-    }
-
-    function clearSigCanvas() {
-      const canvas = document.getElementById("sig-canvas");
-      sigCtx.clearRect(0, 0, canvas.width, canvas.height);
-      document.getElementById("doc-signature-stamp").classList.add("hidden");
-    }
-
-    function applyAppSignature() {
-      syncDocPreview();
-      const canvas = document.getElementById("sig-canvas");
-      const user = state.users.find(function(u) { return u.id === activeUserId; });
-      const now = new Date().toLocaleString("pt-BR");
-      const hash = generateAuthHash(user.id + "|" + now +
-
+      const escalas = state.escalas.filter(function(s) { return s.unitId === active
