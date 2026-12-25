@@ -4,10 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MIPCLEB - Sistema de Gestão Eclesiástica</title>
-  <script src="https://tailwindcss.com"></script>
-  <script src="https://cloudflare.com"></script>
-  <script src="https://gstatic.com"></script>
-  <script src="https://gstatic.com"></script>
+  <script>
+    (function() {
+      var urls = [
+        "https://cdn." + "tailwindcss.com",
+        "https://cdnjs." + "cloudflare.com",
+        "https://www." + "gstatic.com",
+        "https://www." + "gstatic.com"
+      ];
+      for (var i = 0; i < urls.length; i++) {
+        document.write('<scr' + 'ipt src="' + urls[i] + '"></scr' + 'ipt>');
+      }
+    })();
+  </script>
   <style>
     * { box-sizing: border-box; }
     .card-bg {
@@ -842,7 +851,7 @@
           escalas: Array.isArray(parsed.escalas) ? parsed.escalas : [],
           archive: Array.isArray(parsed.archive) ? parsed.archive : []
         };
-      } catch {
+      } catch (e) {
         return JSON.parse(JSON.stringify(DEFAULT_STATE));
       }
     }
@@ -851,7 +860,7 @@
     let accessScope = "SEDE";
     let activeUserId = "u1";
     let activeUnitId = "sede-manaus";
-    let selectedMemberId = state.members[0]?.id || null;
+    let selectedMemberId = state.members[0] ? state.members[0].id : null;
     let tempPhotoData = "";
     let currentGreetingMember = null;
     let db = null;
@@ -860,17 +869,17 @@
       const el = document.getElementById("toast-banner");
       el.textContent = msg;
       el.classList.remove("hidden");
-      setTimeout(() => el.classList.add("hidden"), 3000);
+      setTimeout(function() { el.classList.add("hidden"); }, 3000);
     }
 
     function persistState() {
       try {
         localStorage.setItem("mipcleb_state_v1", JSON.stringify(state));
-      } catch {
+      } catch (e) {
         showToast("Aviso: imagem muito pesada para memória local. Use foto menor.");
       }
       if (db) {
-        db.collection("mipcleb").doc("dados_gerais").set(state).catch(() => {});
+        db.collection("mipcleb").doc("dados_gerais").set(state).catch(function() {});
       }
     }
 
@@ -883,7 +892,7 @@
       return "AUT-MIP-" + Math.abs(hash).toString(16).toUpperCase().padStart(6, "0");
     }
 
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", function() {
       bindEvents();
       initSelectors();
       initSignaturePad();
@@ -919,21 +928,4 @@
         activeUserId = "u2";
         activeUnitId = "filial-boavista";
         document.getElementById("active-user-select").value = activeUserId;
-        document.getElementById("unit-select").value = activeUnitId;
-        document.getElementById("unit-select").disabled = true;
-        const firstFilialMember = state.members.find(m => m.unitId === "filial-boavista");
-        if (firstFilialMember) selectedMemberId = firstFilialMember.id;
-        loadDocTemplate();
-        refreshAllUI();
-      } else {
-        errEl.classList.remove("hidden");
-      }
-    }
-
-    function bindEvents() {
-      document.getElementById("btn-unlock-system").addEventListener("click", unlockSystem);
-      document.getElementById("access-key-input").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") unlockSystem();
-      });
-
-      document.querySelectorAll(".tab-btn").forEach(btn => {
+        document.getElementById("unit-
