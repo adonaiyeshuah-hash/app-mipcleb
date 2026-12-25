@@ -667,10 +667,19 @@ function updateCategoryOptions() {
   sel.innerHTML = state.categories[tipo].map(function(c) { return '<option value="' + c + '">' + c + '</option>'; }).join("");
 }
 
+function resetFinanceForm() {
+  document.getElementById("finance-form").reset();
+  document.getElementById("t-id").value = "";
+  document.getElementById("btn-submit-finance").textContent = "Registrar Movimentação";
+  document.getElementById("btn-cancel-finance").classList.add("hidden");
+  updateCategoryOptions();
+}
+
 function addTransaction(e) {
   e.preventDefault();
-  state.transactions.unshift({
-    id: Date.now(),
+  const editId = document.getElementById("t-id").value;
+  const txData = {
+    id: editId ? Number(editId) : Date.now(),
     unitId: activeUnitId,
     tipo: document.getElementById("t-tipo").value,
     conta: document.getElementById("t-conta").value,
@@ -679,15 +688,29 @@ function addTransaction(e) {
     categoria: document.getElementById("t-categoria").value,
     desc: document.getElementById("t-desc").value,
     whatsapp: document.getElementById("t-whatsapp").value
-  });
+  };
+
+  if (editId) {
+    const idx = state.transactions.findIndex(function(x) { return x.id === Number(editId); });
+    if (idx !== -1) state.transactions[idx] = txData;
+    showToast("Lançamento atualizado com sucesso!");
+  } else {
+    state.transactions.unshift(txData);
+    showToast("Movimentação registrada!");
+  }
+
   persistState();
-  e.target.reset();
-  updateCategoryOptions();
+  resetFinanceForm();
   renderFinance();
-  showToast("Movimentação registrada!");
 }
 
 function renderFinance() {
+  const cancelBtn = document.getElementById("btn-cancel-finance");
+  if (cancelBtn && !cancelBtn.dataset.bound) {
+    cancelBtn.dataset.bound = "1";
+    cancelBtn.addEventListener("click", resetFinanceForm);
+  }
+
   const list = state.transactions.filter(function(t) { return t.unitId === activeUnitId; });
   let inTotal = 0, outTotal = 0, caixa = 0, banco = 0;
 
@@ -717,11 +740,13 @@ function renderFinance() {
         '<p class="font-bold text-slate-800">' + t.desc + '</p>' +
         '<p class="text-[11px] text-slate-500">' + formatDateBR(t.data) + ' • ' + t.categoria + ' (' + (t.conta === 'caixa' ? 'Caixa' : 'Banco') + ') • <span class="font-mono text-slate-600">' + authCode + '</span></p>' +
       '</div>' +
-      '<div class="flex items-center gap-2">' +
-        '<span class="font-bold ' + (t.tipo === 'entrada' ? 'text-emerald-600' : 'text-rose-600') + '">' +
+      '<div class="flex flex-wrap items-center gap-1.5">' +
+        '<span class="font-bold mr-1 ' + (t.tipo === 'entrada' ? 'text-emerald-600' : 'text-rose-600') + '">' +
           (t.tipo === 'entrada' ? '+' : '-') + ' ' + fmt(t.valor) +
         '</span>' +
         (t.tipo === 'entrada' ? '<button type="button" data-wa-tx="' + t.id + '" class="min-h-[36px] px-2.5 py-1 bg-green-100 text-green-900 rounded font-semibold">Recibo WA</button>' : '') +
+        '<button type="button" data-edit-tx="' + t.id + '" class="min-h-[36px] px-2.5 py-1 bg-amber-100 text-amber-900 rounded font-semibold">Editar</button>' +
+        '<button type="button" data-del-tx="' + t.id + '" class="min-h-[36px] px-2.5 py-1 bg-rose-100 text-rose-900 rounded font-semibold">Excluir</button>' +
       '</div>' +
     '</div>';
   }).join("") || '<p class="py-4 text-center text-slate-400">Nenhuma movimentação registrada nesta unidade.</p>';
@@ -746,6 +771,38 @@ function renderFinance() {
         "🔐 *Código de Autenticação:* " + authCode;
       const url = WA_BASE + (phone ? "55" + phone : "") + "?text=" + encodeURIComponent(texto);
       window.open(url, "_blank");
+    });
+  });
+
+  container.querySelectorAll("button[data-edit-tx]").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      const id = Number(btn.getAttribute("data-edit-tx"));
+      const t = state.transactions.find(function(x) { return x.id === id; });
+      if (!t) return;
+      document.getElementById("t-id").value = t.id;
+      document.getElementById("t-tipo").value = t.tipo;
+      updateCategoryOptions();
+      document.getElementById("t-conta").value = t.conta;
+      document.getElementById("t-data").value = t.data;
+      document.getElementById("t-valor").value = t.valor;
+      document.getElementById("t-categoria").value = t.categoria;
+      document.getElementById("t-desc").value = t.desc;
+      document.getElementById("t-whatsapp").value = t.whatsapp || "";
+      document.getElementById("btn-submit-finance").textContent = "Salvar Alteração";
+      document.getElementById("btn-cancel-finance").classList.remove("hidden");
+      document.getElementById("finance-form").scrollIntoView({ behavior: "smooth" });
+    });
+  });
+
+  container.querySelectorAll("button[data-del-tx]").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      const id = Number(btn.getAttribute("data-del-tx"));
+      if (!confirm("Deseja realmente excluir este lançamento financeiro?")) return;
+      state.transactions = state.transactions.filter(function(x) { return x.id !== id; });
+      if (Number(document.getElementById("t-id").value) === id) resetFinanceForm();
+      persistState();
+      renderFinance();
+      showToast("Lançamento excluído!");
     });
   });
 }
