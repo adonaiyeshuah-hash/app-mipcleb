@@ -11,8 +11,8 @@
   <style>
     * { box-sizing: border-box; }
     .card-bg {
-      background: linear-gradient(135deg, #d7ecfb 0%, #a8d5f7 45%, #e3f2fd 100%) !important;
-      -webkit-print-color-adjust: exact !important;
+      background: linear-gradient(135deg, #6ab5e6 0%, #98cff2 50%, #5daae0 100%) !important;
+    -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }
     canvas.sig-pad {
@@ -27,8 +27,8 @@
       body * { visibility: hidden !important; }
       #print-area, #print-area * { visibility: visible !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       #print-area { position: absolute !important; top: 0 !important; left: 0 !important; width: 100% !important; display: flex !important; flex-direction: column !important; align-items: center !important; }
-      #print-area .print-card-sheet { width: 90mm !important; display: flex !important; flex-direction: column !important; gap: 0 !important; border: 0.6pt dashed #475569 !important; }
-      #print-area .print-card-face { width: 90mm !important; height: 60mm !important; min-height: 60mm !important; max-height: 60mm !important; padding: 3mm !important; border-radius: 0 !important; border: none !important; box-shadow: none !important; overflow: hidden !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; background: linear-gradient(135deg, #d7ecfb 0%, #a8d5f7 45%, #e3f2fd 100%) !important; }
+      #print-area .print-card-sheet { width: 180mm !important; display: flex !important; flex-direction: row !important; gap: 0 !important; border: 0.6pt dashed #475569 !important; }
+      #print-area .print-card-face { width: 90mm !important; height: 60mm !important; min-height: 60mm !important; max-height: 60mm !important; padding: 3mm !important; border-radius: 0 !important; border: none !important; box-shadow: none !important; overflow: hidden !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; background: linear-gradient(135deg, #6ab5e6 0%, #98cff2 50%, #5daae0 100%) !important; }
       #print-area .print-card-face.front { border-bottom: 0.6pt dashed #334155 !important; }
       #print-area .card-field-box { background-color: rgba(255, 255, 255, 0.92) !important; }
       #print-area .fin-report-sheet { width: 100% !important; max-width: 190mm !important; }
@@ -105,8 +105,8 @@
               <div class="print-card-sheet w-full max-w-[420px] space-y-3">
                 <div class="print-card-face front card-bg rounded-xl p-3 border border-blue-300 shadow-sm text-slate-900 flex flex-col justify-between">
                   <div class="flex items-start gap-2 border-b border-blue-400/40 pb-1.5">
-                    <img id="card-logo" src="" class="w-10 h-10 object-contain bg-white/90 rounded p-0.5 hidden shrink-0" />
-                    <div id="card-logo-fallback" class="w-10 h-10 bg-blue-900 text-white font-bold text-[9px] rounded flex items-center justify-center text-center p-1 shrink-0">MIPCLEB</div>
+                    <img id="card-logo" src="" class="w-14 h-14 object-contain bg-white/90 rounded p-0.5 hidden shrink-0" />
+                    <div id="card-logo-fallback" class="w-14 h-14 bg-blue-900 text-white font-bold text-[9px] rounded flex items-center justify-center text-center p-1 shrink-0">MIPCLEB</div>
                     <div class="leading-tight flex-1 min-w-0">
                       <div class="font-bold text-[10.5px] text-blue-950 truncate" id="card-church-title">Ministério Pentecostal Cristo Liberta - MIPCLEB</div>
                       <div class="text-[7.5px] text-slate-800 leading-tight" id="card-address">Rua Alberto Carreira, 06 C - Nova República<br><strong>Manaus - AM • CEP: 69077-783</strong></div>
