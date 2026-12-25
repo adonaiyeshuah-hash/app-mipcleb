@@ -1,0 +1,43 @@
+build-image version: 0ff1f19a493fffc84b503391d4575235a5671213 (noble-new-builds)
+buildbot version: 5b9bf8f50283e2510f7cd3cac108879f6a57bb08
+Fetching cached dependencies
+Failed to fetch cache, continuing with build
+Starting to prepare the repo for build
+No cached dependencies found. Cloning fresh repo
+git clone --filter=blob:none https://hgit.services-prod.nsvcs.net/adonai-mendes/shimmering-pasca-f91a4a.git
+Preparing Git Reference refs/heads/main
+Installing dependencies
+mise by @jdx – installing 1 tool
+mise ⇢ python@3.14.3  10ms · already installed
+mise ████████████████ 1/1 · installed 0 tools · 1 already installed in 12ms
+mise ~/.config/mise/config.toml tools: python@3.14.3
+mise by @jdx – installing 1 tool
+mise ⇢ ruby@3.4.13  8ms · already installed
+mise ████████████████ 1/1 · installed 0 tools · 1 already installed in 9ms
+mise ~/.config/mise/config.toml tools: ruby@3.4.13
+mise by @jdx – installing 1 tool
+mise ⇢ go@1.26.2  3ms · already installed
+mise ████████████████ 1/1 · installed 0 tools · 1 already installed in 4ms
+mise ~/.config/mise/config.toml tools: go@1.26.2
+v24.24.0 is already installed.
+Now using node v24.24.0 (npm v11.21.3)
+Enabling Node.js Corepack
+Successfully installed dependencies
+Detected 0 framework(s)
+Starting post processing
+Skipping form detection
+Post processing - header rules
+Post processing - redirect rules
+Post processing done
+Section completed: postprocessing
+No build steps found, continuing to publishing
+Starting to deploy site from '/'
+Calculating files to upload
+0 new file(s) to upload
+0 new function(s) to upload
+Section completed: deploying
+Section completed: building
+Uploading cache of size 31.3KB
+Section completed: cleanup
+Finished processing build request in 4.187s
+Site is live ✨
