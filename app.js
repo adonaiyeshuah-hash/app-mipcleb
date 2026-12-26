@@ -128,6 +128,26 @@ function showToast(msg) {
   el.classList.remove("hidden");
   setTimeout(function() { el.classList.add("hidden"); }, 3000);
 }
+function compressImageFile(file, maxW, maxH, callback) {
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    const img = new Image();
+    img.onload = function() {
+      const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+      const w = Math.round(img.width * ratio);
+      const h = Math.round(img.height * ratio);
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      callback(canvas.toDataURL("image/jpeg", 0.78));
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
 
 function persistState() {
   try {
@@ -243,12 +263,13 @@ function bindEvents() {
 
   document.getElementById("member-form").addEventListener("submit", saveMember);
   document.getElementById("btn-reset-member").addEventListener("click", resetMemberForm);
-  document.getElementById("m-foto").addEventListener("change", function(e) {
+    document.getElementById("m-foto").addEventListener("change", function(e) {
     const file = e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function() { tempPhotoData = reader.result; };
-    reader.readAsDataURL(file);
+    compressImageFile(file, 300, 400, function(compressedDataUrl) {
+      tempPhotoData = compressedDataUrl;
+      showToast("Foto 3x4 otimizada e pronta!");
+    });
   });
   document.getElementById("member-search").addEventListener("input", renderMembers);
 
@@ -287,17 +308,15 @@ function bindEvents() {
   document.getElementById("archive-form").addEventListener("submit", addArchiveFile);
   document.getElementById("arc-filter").addEventListener("change", renderArchive);
 
-  document.getElementById("cfg-logo-input").addEventListener("change", function(e) {
+    document.getElementById("cfg-logo-input").addEventListener("change", function(e) {
     const file = e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function() {
-      state.config.logoDataUrl = reader.result;
+    compressImageFile(file, 300, 300, function(compressedDataUrl) {
+      state.config.logoDataUrl = compressedDataUrl;
       persistState();
       refreshAllUI();
-      showToast("Logo atualizada com sucesso!");
-    };
-    reader.readAsDataURL(file);
+      showToast("Logo otimizada e salva!");
+    });
   });
   document.getElementById("btn-save-config").addEventListener("click", function() {
     state.config.churchName = document.getElementById("cfg-church-name").value;
