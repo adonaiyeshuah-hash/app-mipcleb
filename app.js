@@ -1203,16 +1203,24 @@ function restoreBackupJSON(e) {
   reader.readAsText(file);
 }
 
-function connectFirebase(silent) {
+const FIXED_FIREBASE_CFG = {
+  apiKey: "AIzaSyABk-VBrBaEBon8qgA0XXJp7JmiHo-kvBs",
+  authDomain: "mipcleb-app." + "firebaseapp.com",
+  projectId: "mipcleb-app",
+  storageBucket: "mipcleb-app." + "firebasestorage.app",
+  messagingSenderId: "778610501163",
+  appId: "1:778610501163:web:a41a9e0c097c2d00e72c6e",
+  measurementId: "G-7FKSLSB2G4"
+};
+
+function connectFirebase(silent = false) {
   try {
     const raw = document.getElementById("firebase-config-input").value.trim();
-    if (!raw) return;
-    const cfg = JSON.parse(raw);
+    const cfg = raw ? JSON.parse(raw) : FIXED_FIREBASE_CFG;
     if (!firebase.apps.length) firebase.initializeApp(cfg);
     db = firebase.firestore();
-    localStorage.setItem("mipcleb_firebase_cfg", raw);
 
-    db.collection("mipcleb").doc("dados_gerais").onSnapshot(function(doc) {
+    db.collection("mipcleb").doc("dados_gerais").onSnapshot((doc) => {
       if (doc.exists) {
         localStorage.setItem("mipcleb_state_v1", JSON.stringify(doc.data()));
         state = loadSafeState();
@@ -1227,9 +1235,11 @@ function connectFirebase(silent) {
     badge.className = "px-2.5 py-1.5 rounded-full font-medium bg-emerald-500/20 text-emerald-200 border border-emerald-400/40";
     if (!silent) showToast("Conectado à nuvem Firebase!");
   } catch (err) {
-    if (!silent) showToast("Verifique o formato JSON do Firebase.");
+    if (!silent) showToast("Erro Firebase: " + (err.message || "verifique as regras"));
   }
 }
+
+setTimeout(function() { connectFirebase(true); }, 500);
 
 function printElement(elementId) {
   const source = document.getElementById(elementId);
