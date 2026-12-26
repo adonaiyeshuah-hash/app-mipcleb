@@ -1239,7 +1239,22 @@ function connectFirebase(silent = false) {
   }
 }
 
-setTimeout(function() { connectFirebase(true); }, 500);
+(function loadFirebaseAndConnect() {
+  if (typeof firebase !== "undefined") {
+    connectFirebase(true);
+    return;
+  }
+  const base = "https://www." + "gstatic.com" + "/firebasejs/9.23.0/";
+  const s1 = document.createElement("script");
+  s1.src = base + "firebase-app-compat.js";
+  s1.onload = function() {
+    const s2 = document.createElement("script");
+    s2.src = base + "firebase-firestore-compat.js";
+    s2.onload = function() { connectFirebase(true); };
+    document.head.appendChild(s2);
+  };
+  document.head.appendChild(s1);
+})();
 
 function printElement(elementId) {
   const source = document.getElementById(elementId);
