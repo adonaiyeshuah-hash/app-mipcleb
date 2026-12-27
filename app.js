@@ -13,22 +13,26 @@ const DEFAULT_STATE = {
       name: "Sede Manaus - AM",
       cnpj: "04.423.321/0001-50",
       address: "Rua Alberto Carreira, 06 C - Nova República. Manaus - AM. CEP: 69077-783",
-      city: "Manaus - AM"
+      city: "Manaus - AM",
+      pastorResponsavel: "Adonai de Moura Mendes",
+      tesoureiroResponsavel: "Dalva de Moura Mendes"
     },
     {
       id: "filial-boavista",
       name: "Filial Boa Vista - RR",
       cnpj: "04.423.321/0002-30",
       address: "Rua Pedro Aldemar Bantim, 1636 - Dr. Silvio Botelho. Boa Vista - RR. CEP: 69314-543",
-      city: "Boa Vista - RR"
+      city: "Boa Vista - RR",
+      pastorResponsavel: "Loureiro Fernandes Bizerra",
+      tesoureiroResponsavel: "Gardênia Alencar da Rocha Fernandes"
     }
   ],
   users: [
-    { id: "u1", name: "Pastor Presidente (Adonai)", role: "admin", allowedUnit: "ALL" },
-    { id: "u2", name: "Pastor Supervisor (Loureiro - RR)", role: "filial_pastor", allowedUnit: "filial-boavista" },
+    { id: "u1", name: "Pastor Presidente (Adonai - Sede)", role: "admin", allowedUnit: "ALL" },
     { id: "u3", name: "1ª Secretária (Sabrina - Sede)", role: "secretaria", allowedUnit: "ALL" },
     { id: "u4", name: "1ª Tesoureira (Dalva - Sede)", role: "tesouraria", allowedUnit: "ALL" },
-    { id: "u5", name: "Tesoureira Filial (Gardênia - RR)", role: "tesouraria", allowedUnit: "filial-boavista" }
+    { id: "u2", name: "Pastor Supervisor (Loureiro - Filial RR)", role: "filial_pastor", allowedUnit: "filial-boavista" },
+    { id: "u5", name: "Tesoureira Filial (Gardênia - Filial RR)", role: "tesouraria", allowedUnit: "filial-boavista" }
   ],
   categories: {
     entrada: ["Dízimo", "Oferta de Culto", "Oferta Missionária", "Doação / Campanha"],
@@ -50,7 +54,6 @@ const DEFAULT_STATE = {
       estadocivil: "Casada",
       nascimento: "1990-03-01",
       whatsapp: "",
-      endereco: "",
       cpf: "982.260.962-00",
       rg: "22305670",
       batismo: "",
@@ -72,7 +75,6 @@ const DEFAULT_STATE = {
       estadocivil: "Casado",
       nascimento: "",
       whatsapp: "",
-      endereco: "",
       cpf: "",
       rg: "",
       batismo: "",
@@ -83,9 +85,10 @@ const DEFAULT_STATE = {
   transactions: [],
   avisos: [{ id: 1, unitId: "sede-manaus", text: "Culto de Santa Ceia no próximo domingo às 18h30." }],
   escalas: [{ id: 1, unitId: "sede-manaus", data: "2026-12-27", depto: "Louvor & Recepção", pessoa: "Equipe A / Diáconos" }],
-  archive: [{ id: 1, unitId: "sede-manaus", pasta: "Jurídico e Cartório (Estatuto, Atas, CNPJ)", titulo: "Ata Diretoria Gestão 2026-2028", validade: "2028-09-17", fileName: "Ata_MIPCLEB_2026_2028.pdf", fileData: "" }],
-  visitantes: []
+  archive: [{ id: 1, unitId: "sede-manaus", pasta: "Jurídico e Cartório (Estatuto, Atas, CNPJ)", titulo: "Ata Diretoria Gestão 2026-2028", validade: "2028-09-17", fileName: "Ata_MIPCLEB_2026_2028.pdf", fileData: "" }]
 };
+
+const WA_BASE = "https://wa." + "me/";
 
 function loadSafeState() {
   try {
@@ -96,84 +99,135 @@ function loadSafeState() {
       ...DEFAULT_STATE,
       ...parsed,
       config: { ...DEFAULT_STATE.config, ...(parsed.config || {}) },
-      units: Array.isArray(parsed.units) && parsed.units.length ? parsed.units : DEFAULT_STATE.units,
-      users: Array.isArray(parsed.users) && parsed.users.length ? parsed.users : DEFAULT_STATE.users,
+      units: DEFAULT_STATE.units,
+      users: DEFAULT_STATE.users,
       categories: { ...DEFAULT_STATE.categories, ...(parsed.categories || {}) },
       members: Array.isArray(parsed.members) ? parsed.members : DEFAULT_STATE.members,
       transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
       avisos: Array.isArray(parsed.avisos) ? parsed.avisos : [],
       escalas: Array.isArray(parsed.escalas) ? parsed.escalas : [],
-      archive: Array.isArray(parsed.archive) ? parsed.archive : [],
-      visitantes: Array.isArray(parsed.visitantes) ? parsed.visitantes : []
+      archive: Array.isArray(parsed.archive) ? parsed.archive : []
     };
-  } catch {
+  } catch (e) {
     return JSON.parse(JSON.stringify(DEFAULT_STATE));
   }
 }
 
 let state = loadSafeState();
-let activeUserId = state.users[0].id;
-let activeUnitId = state.units[0].id;
-let selectedMemberId = state.members[0]?.id || null;
+let accessScope = "SEDE";
+let activeUserId = "u1";
+let activeUnitId = "sede-manaus";
+let selectedMemberId = state.members[0] ? state.members[0].id : null;
 let tempPhotoData = "";
-let db = null;
 let currentGreetingMember = null;
-const WA_BASE = ["https:/", "wa.me", ""].join("/");
+let db = null;
 
 function showToast(msg) {
   const el = document.getElementById("toast-banner");
   el.textContent = msg;
   el.classList.remove("hidden");
-  setTimeout(() => el.classList.add("hidden"), 3000);
+  setTimeout(function() { el.classList.add("hidden"); }, 3000);
 }
+function compressImageFile(file, maxW, maxH, callback) {
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    const img = new Image();
+    img.onload = function() {
+      const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+      const w = Math.round(img.width * ratio);
+      const h = Math.round(img.height * ratio);
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      callback(canvas.toDataURL("image/jpeg", 0.78));
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
 
 function persistState() {
   try {
     localStorage.setItem("mipcleb_state_v1", JSON.stringify(state));
-  } catch {
+  } catch (e) {
     showToast("Aviso: imagem muito pesada para memória local. Use foto menor.");
   }
   if (db) {
-    db.collection("mipcleb").doc("dados_gerais").set(state).catch(() => {});
+    db.collection("mipcleb").doc("dados_gerais").set(state).catch(function() {});
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+function generateAuthHash(seedStr) {
+  let hash = 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    hash = ((hash << 5) - hash) + seedStr.charCodeAt(i);
+    hash |= 0;
+  }
+  return "AUT-MIP-" + Math.abs(hash).toString(16).toUpperCase().padStart(6, "0");
+}
+
+document.addEventListener("DOMContentLoaded", function() {
   bindEvents();
   initSelectors();
   initSignaturePad();
   loadDocTemplate();
   updateCategoryOptions();
   refreshAllUI();
+
+  const savedFb = localStorage.getItem("mipcleb_firebase_cfg");
+  if (savedFb) {
+    document.getElementById("firebase-config-input").value = savedFb;
+    connectFirebase(true);
+  }
 });
 
-function bindEvents() {
-  const unlockBtn = document.getElementById("btn-unlock-app");
-  if (unlockBtn) {
-    unlockBtn.addEventListener("click", () => {
-      const val = (document.getElementById("access-key-input").value || "").trim().toUpperCase();
-      if (val === "MIP2026SEDE" || val === "MIP2026RR") {
-        document.getElementById("auth-lock-screen").style.display = "none";
-        if (val === "MIP2026RR") {
-          const uSel = document.getElementById("active-user-select");
-          if (uSel) {
-            uSel.value = "u2";
-            uSel.dispatchEvent(new Event("change"));
-            uSel.disabled = true;
-          }
-        }
-      } else {
-        document.getElementById("access-key-error").classList.remove("hidden");
-      }
-    });
+function unlockSystem() {
+  const val = (document.getElementById("access-key-input").value || "").trim().toUpperCase();
+  const errEl = document.getElementById("access-key-error");
+  if (val === "MIP2026SEDE") {
+    accessScope = "SEDE";
+    document.getElementById("auth-lock-screen").style.display = "none";
+    initSelectors();
+    activeUserId = "u1";
+    activeUnitId = "sede-manaus";
+    document.getElementById("active-user-select").value = activeUserId;
+    document.getElementById("unit-select").value = activeUnitId;
+    document.getElementById("unit-select").disabled = false;
+    loadDocTemplate();
+    refreshAllUI();
+  } else if (val === "MIP2026RR") {
+    accessScope = "FILIAL";
+    document.getElementById("auth-lock-screen").style.display = "none";
+    initSelectors();
+    activeUserId = "u2";
+    activeUnitId = "filial-boavista";
+    document.getElementById("active-user-select").value = activeUserId;
+    document.getElementById("unit-select").value = activeUnitId;
+    document.getElementById("unit-select").disabled = true;
+    const firstFilialMember = state.members.find(function(m) { return m.unitId === "filial-boavista"; });
+    if (firstFilialMember) selectedMemberId = firstFilialMember.id;
+    loadDocTemplate();
+    refreshAllUI();
+  } else {
+    errEl.classList.remove("hidden");
   }
+}
 
-  document.querySelectorAll(".tab-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
+function bindEvents() {
+  document.getElementById("btn-unlock-system").addEventListener("click", unlockSystem);
+  document.getElementById("access-key-input").addEventListener("keydown", function(e) {
+    if (e.key === "Enter") unlockSystem();
+  });
+
+  document.querySelectorAll(".tab-btn").forEach(function(btn) {
+    btn.addEventListener("click", function() {
       const tabName = btn.getAttribute("data-tab");
-      document.querySelectorAll(".tab-section").forEach(el => el.classList.add("hidden"));
-      document.getElementById(`tab-${tabName}`).classList.remove("hidden");
-      document.querySelectorAll(".tab-btn").forEach(b => {
+      document.querySelectorAll(".tab-section").forEach(function(el) { el.classList.add("hidden"); });
+      document.getElementById("tab-" + tabName).classList.remove("hidden");
+      document.querySelectorAll(".tab-btn").forEach(function(b) {
         b.classList.remove("border-amber-400", "text-amber-300");
         b.classList.add("border-transparent", "text-blue-200");
       });
@@ -183,62 +237,60 @@ function bindEvents() {
     });
   });
 
-  document.getElementById("active-user-select").addEventListener("change", () => {
+  document.getElementById("active-user-select").addEventListener("change", function() {
     activeUserId = document.getElementById("active-user-select").value;
-    const user = state.users.find(u => u.id === activeUserId);
+    const user = state.users.find(function(u) { return u.id === activeUserId; });
     const unitSel = document.getElementById("unit-select");
     if (user && user.allowedUnit !== "ALL") {
       activeUnitId = user.allowedUnit;
       unitSel.value = activeUnitId;
       unitSel.disabled = true;
-    } else {
+    } else if (accessScope === "SEDE") {
       unitSel.disabled = false;
     }
     loadDocTemplate();
     refreshAllUI();
   });
 
-  document.getElementById("unit-select").addEventListener("change", () => {
+  document.getElementById("unit-select").addEventListener("change", function() {
+    if (accessScope === "FILIAL") return;
     activeUnitId = document.getElementById("unit-select").value;
-    const firstInUnit = state.members.find(m => m.unitId === activeUnitId);
-    if (firstInUnit) selectedMemberId = firstInUnit.id;
+    const firstInUnit = state.members.find(function(m) { return m.unitId === activeUnitId; });
+    selectedMemberId = firstInUnit ? firstInUnit.id : null;
     loadDocTemplate();
     refreshAllUI();
   });
 
   document.getElementById("member-form").addEventListener("submit", saveMember);
   document.getElementById("btn-reset-member").addEventListener("click", resetMemberForm);
-  document.getElementById("m-foto").addEventListener("change", (e) => {
+    document.getElementById("m-foto").addEventListener("change", function(e) {
     const file = e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => { tempPhotoData = reader.result; };
-    reader.readAsDataURL(file);
+    compressImageFile(file, 300, 400, function(compressedDataUrl) {
+      tempPhotoData = compressedDataUrl;
+      showToast("Foto 3x4 otimizada e pronta!");
+    });
   });
   document.getElementById("member-search").addEventListener("input", renderMembers);
 
   document.getElementById("btn-test-qr").addEventListener("click", openQrValidationModal);
-  document.getElementById("btn-close-qr").addEventListener("click", () => {
+  document.getElementById("btn-close-qr").addEventListener("click", function() {
     document.getElementById("qr-modal").classList.add("hidden");
     document.getElementById("qr-modal").classList.remove("flex");
   });
-  document.getElementById("btn-print-card").addEventListener("click", () => printElement("card-print-wrapper"));
+  document.getElementById("btn-print-card").addEventListener("click", function() { printElement("card-print-wrapper"); });
 
-  const btnCloseGreet = document.getElementById("btn-close-greeting");
-  if (btnCloseGreet) {
-    btnCloseGreet.addEventListener("click", () => {
-      document.getElementById("greeting-modal").classList.add("hidden");
-      document.getElementById("greeting-modal").classList.remove("flex");
-    });
-  }
+  document.getElementById("btn-close-greeting").addEventListener("click", function() {
+    document.getElementById("greeting-modal").classList.add("hidden");
+    document.getElementById("greeting-modal").classList.remove("flex");
+  });
+  document.getElementById("btn-download-greeting").addEventListener("click", downloadGreetingCard);
+  document.getElementById("btn-send-greeting-wa").addEventListener("click", sendGreetingWhatsApp);
 
   document.getElementById("t-tipo").addEventListener("change", updateCategoryOptions);
   document.getElementById("finance-form").addEventListener("submit", addTransaction);
   document.getElementById("btn-export-csv").addEventListener("click", exportFinanceCSV);
-  const btnPrintFin = document.getElementById("btn-print-finance");
-  if (btnPrintFin) {
-    btnPrintFin.addEventListener("click", () => printElement("finance-print-report"));
-  }
+  document.getElementById("btn-print-finance").addEventListener("click", printFinanceReportPDF);
 
   document.getElementById("aviso-form").addEventListener("submit", addAviso);
   document.getElementById("btn-share-avisos").addEventListener("click", shareAvisosWhatsApp);
@@ -251,24 +303,22 @@ function bindEvents() {
   document.getElementById("btn-clear-sig").addEventListener("click", clearSigCanvas);
   document.getElementById("btn-apply-sig").addEventListener("click", applyAppSignature);
   document.getElementById("btn-notify-sig").addEventListener("click", notifySignWhatsApp);
-  document.getElementById("btn-print-doc").addEventListener("click", () => printElement("doc-print-box"));
+  document.getElementById("btn-print-doc").addEventListener("click", function() { printElement("doc-print-box"); });
 
   document.getElementById("archive-form").addEventListener("submit", addArchiveFile);
   document.getElementById("arc-filter").addEventListener("change", renderArchive);
 
-  document.getElementById("cfg-logo-input").addEventListener("change", (e) => {
+    document.getElementById("cfg-logo-input").addEventListener("change", function(e) {
     const file = e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      state.config.logoDataUrl = reader.result;
+    compressImageFile(file, 300, 300, function(compressedDataUrl) {
+      state.config.logoDataUrl = compressedDataUrl;
       persistState();
       refreshAllUI();
-      showToast("Logo atualizada com sucesso!");
-    };
-    reader.readAsDataURL(file);
+      showToast("Logo otimizada e salva!");
+    });
   });
-  document.getElementById("btn-save-config").addEventListener("click", () => {
+  document.getElementById("btn-save-config").addEventListener("click", function() {
     state.config.churchName = document.getElementById("cfg-church-name").value;
     state.config.pastorPresidente = document.getElementById("cfg-pastor").value;
     state.config.secretariaGeral = document.getElementById("cfg-secretaria").value;
@@ -279,25 +329,33 @@ function bindEvents() {
   });
   document.getElementById("btn-download-backup").addEventListener("click", downloadBackupJSON);
   document.getElementById("input-restore-backup").addEventListener("change", restoreBackupJSON);
-  document.getElementById("btn-connect-firebase").addEventListener("click", () => connectFirebase(false));
+  document.getElementById("btn-connect-firebase").addEventListener("click", function() { connectFirebase(false); });
 }
 
 function initSelectors() {
   const userSel = document.getElementById("active-user-select");
-  userSel.innerHTML = state.users.map(u => `<option value="${u.id}">${u.name}</option>`).join("");
+  const allowedUsers = accessScope === "FILIAL"
+    ? state.users.filter(function(u) { return u.allowedUnit === "filial-boavista"; })
+    : state.users;
+  userSel.innerHTML = allowedUsers.map(function(u) { return '<option value="' + u.id + '">' + u.name + '</option>'; }).join("");
   userSel.value = activeUserId;
 
   const unitSel = document.getElementById("unit-select");
-  unitSel.innerHTML = state.units.map(u => `<option value="${u.id}">${u.name}</option>`).join("");
+  const allowedUnits = accessScope === "FILIAL"
+    ? state.units.filter(function(u) { return u.id === "filial-boavista"; })
+    : state.units;
+  unitSel.innerHTML = allowedUnits.map(function(u) { return '<option value="' + u.id + '">' + u.name + '</option>'; }).join("");
   unitSel.value = activeUnitId;
 }
 
 function refreshAllUI() {
-  const unit = state.units.find(u => u.id === activeUnitId) || state.units[0];
-  const user = state.users.find(u => u.id === activeUserId) || state.users[0];
+  const unit = state.units.find(function(u) { return u.id === activeUnitId; }) || state.units[0];
+  const user = state.users.find(function(u) { return u.id === activeUserId; }) || state.users[0];
 
   document.getElementById("header-church-name").textContent = state.config.churchName;
-  document.getElementById("header-unit-info").textContent = `${unit.name} | CNPJ: ${unit.cnpj}`;
+  document.getElementById("header-unit-info").textContent = unit.name + " | CNPJ: " + unit.cnpj;
+  document.getElementById("fin-chart-unit-label").textContent = "Indicadores financeiros de " + unit.name + " (CNPJ: " + unit.cnpj + ")";
+
   if (state.config.logoDataUrl) {
     document.getElementById("header-logo").src = state.config.logoDataUrl;
     document.getElementById("header-logo").classList.remove("hidden");
@@ -321,26 +379,25 @@ function refreshAllUI() {
   renderFinance();
   renderComms();
   renderArchive();
-  renderVisitors();
 }
 
 function formatDateBR(iso) {
   if (!iso) return "-";
   const parts = iso.split("-");
-  return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
+  return parts.length === 3 ? parts[2] + "/" + parts[1] + "/" + parts[0] : iso;
 }
 
 function saveMember(e) {
   e.preventDefault();
-  const id = document.getElementById("m-id").value || `MIP-${Date.now().toString().slice(-6)}`;
-  const existing = state.members.find(m => m.id === id);
+  const id = document.getElementById("m-id").value || "MIP-" + Date.now().toString().slice(-6);
+  const existing = state.members.find(function(m) { return m.id === id; });
   const memberData = {
-    id,
-    unitId: activeUnitId,
+    id: id,
+    unitId: existing ? existing.unitId : activeUnitId,
     nome: document.getElementById("m-nome").value.toUpperCase(),
     funcao: document.getElementById("m-funcao").value.toUpperCase(),
     status: document.getElementById("m-status").value,
-    cidade: document.getElementById("m-cidade").value || state.units.find(u => u.id === activeUnitId).city,
+    cidade: document.getElementById("m-cidade").value || state.units.find(function(u) { return u.id === activeUnitId; }).city,
     expedicao: document.getElementById("m-expedicao").value,
     pai: document.getElementById("m-pai").value,
     mae: document.getElementById("m-mae").value,
@@ -349,7 +406,6 @@ function saveMember(e) {
     estadocivil: document.getElementById("m-estadocivil").value,
     nascimento: document.getElementById("m-nascimento").value,
     whatsapp: document.getElementById("m-whatsapp").value,
-    endereco: document.getElementById("m-endereco").value,
     cpf: document.getElementById("m-cpf").value,
     rg: document.getElementById("m-rg").value,
     batismo: document.getElementById("m-batismo").value,
@@ -358,7 +414,7 @@ function saveMember(e) {
   };
 
   if (existing) {
-    const idx = state.members.findIndex(m => m.id === id);
+    const idx = state.members.findIndex(function(m) { return m.id === id; });
     state.members[idx] = memberData;
   } else {
     state.members.unshift(memberData);
@@ -378,32 +434,29 @@ function resetMemberForm() {
 
 function renderMembers() {
   const q = (document.getElementById("member-search").value || "").toLowerCase();
-  const list = state.members
-    .filter(m => m.unitId === activeUnitId && (m.nome.toLowerCase().includes(q) || m.funcao.toLowerCase().includes(q)))
-    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-
+  const list = state.members.filter(function(m) {
+    return m.unitId === activeUnitId && (m.nome.toLowerCase().includes(q) || m.funcao.toLowerCase().includes(q));
+  });
   const container = document.getElementById("members-list-container");
-  container.innerHTML = list.map(m => `
-    <div class="py-3 flex flex-wrap items-center justify-between gap-2 ${m.id === selectedMemberId ? 'bg-blue-50/70 px-2 rounded-lg' : ''}">
-      <div>
-        <p class="font-bold text-slate-800">${m.nome}</p>
-        <p class="text-[11px] text-slate-500">${m.funcao} • <span class="font-semibold ${m.status === 'Ativo' ? 'text-emerald-700' : 'text-rose-700'}">${m.status}</span></p>
-        ${m.endereco ? `<p class="text-[10px] text-slate-400">${m.endereco}</p>` : ''}
-      </div>
-      <div class="flex flex-wrap gap-1.5">
-        <button type="button" data-action="card" data-id="${m.id}" class="min-h-[36px] px-2.5 py-1 bg-blue-100 text-blue-900 rounded font-semibold">Cartão</button>
-        <button type="button" data-action="edit" data-id="${m.id}" class="min-h-[36px] px-2.5 py-1 bg-amber-100 text-amber-900 rounded font-semibold">Editar</button>
-        <button type="button" data-action="wa" data-id="${m.id}" class="min-h-[36px] px-2.5 py-1 bg-green-100 text-green-900 rounded font-semibold">Felicitações WA</button>
-        <button type="button" data-action="del" data-id="${m.id}" class="min-h-[36px] px-2.5 py-1 bg-rose-100 text-rose-900 rounded font-semibold">Excluir</button>
-      </div>
-    </div>
-  `).join("") || `<p class="py-4 text-center text-slate-400">Nenhum membro cadastrado nesta unidade.</p>`;
+  container.innerHTML = list.map(function(m) {
+    return '<div class="py-3 flex flex-wrap items-center justify-between gap-2 ' + (m.id === selectedMemberId ? 'bg-blue-50/70 px-2 rounded-lg' : '') + '">' +
+      '<div>' +
+        '<p class="font-bold text-slate-800">' + m.nome + '</p>' +
+        '<p class="text-[11px] text-slate-500">' + m.funcao + ' • <span class="font-semibold ' + (m.status === 'Ativo' ? 'text-emerald-700' : 'text-rose-700') + '">' + m.status + '</span></p>' +
+      '</div>' +
+      '<div class="flex gap-1.5">' +
+        '<button type="button" data-action="card" data-id="' + m.id + '" class="min-h-[36px] px-2.5 py-1 bg-blue-100 text-blue-900 rounded font-semibold">Cartão</button>' +
+        '<button type="button" data-action="edit" data-id="' + m.id + '" class="min-h-[36px] px-2.5 py-1 bg-amber-100 text-amber-900 rounded font-semibold">Editar</button>' +
+        '<button type="button" data-action="wa" data-id="' + m.id + '" class="min-h-[36px] px-2.5 py-1 bg-green-100 text-green-900 rounded font-semibold">Felicitações WA</button>' +
+      '</div>' +
+    '</div>';
+  }).join("") || '<p class="py-4 text-center text-slate-400">Nenhum membro cadastrado nesta unidade.</p>';
 
-  container.querySelectorAll("button[data-action]").forEach(btn => {
-    btn.addEventListener("click", () => {
+  container.querySelectorAll("button[data-action]").forEach(function(btn) {
+    btn.addEventListener("click", function() {
       const id = btn.getAttribute("data-id");
       const act = btn.getAttribute("data-action");
-      const m = state.members.find(x => x.id === id);
+      const m = state.members.find(function(x) { return x.id === id; });
       if (!m) return;
       if (act === "card") {
         selectedMemberId = id;
@@ -423,7 +476,6 @@ function renderMembers() {
         document.getElementById("m-estadocivil").value = m.estadocivil;
         document.getElementById("m-nascimento").value = m.nascimento;
         document.getElementById("m-whatsapp").value = m.whatsapp || "";
-        document.getElementById("m-endereco").value = m.endereco || "";
         document.getElementById("m-cpf").value = m.cpf;
         document.getElementById("m-rg").value = m.rg;
         document.getElementById("m-batismo").value = m.batismo;
@@ -433,107 +485,7 @@ function renderMembers() {
         document.getElementById("member-form").scrollIntoView({ behavior: "smooth" });
       } else if (act === "wa") {
         openGreetingModal(m);
-      } else if (act === "del") {
-        if (!confirm(`Deseja realmente excluir o cadastro de ${m.nome}?`)) return;
-        state.members = state.members.filter(x => x.id !== id);
-        if (selectedMemberId === id) {
-          const next = state.members.find(x => x.unitId === activeUnitId);
-          selectedMemberId = next ? next.id : null;
-        }
-        persistState();
-        refreshAllUI();
-        showToast("Cadastro excluído!");
       }
-    });
-  });
-}
-
-function renderVisitors() {
-  const container = document.getElementById("visitors-list-container");
-  if (!container) return;
-  const list = (state.visitantes || []).filter(v => v.unitId === activeUnitId);
-  container.innerHTML = list.map(v => {
-    const badgeColor = v.tipo === "Aceitou a Cristo"
-      ? "bg-amber-100 text-amber-900"
-      : (v.tipo === "Reconciliação" ? "bg-purple-100 text-purple-900" : "bg-blue-100 text-blue-900");
-    return `
-      <div class="py-3.5 flex flex-wrap items-center justify-between gap-2">
-        <div class="space-y-0.5">
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-slate-900">${v.nome}</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeColor}">${v.tipo}</span>
-            ${v.migrado ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Já é Membro</span>' : ''}
-          </div>
-          <p class="text-[11px] text-slate-600">Data: ${formatDateBR(v.dataRegistro)}${v.whatsapp ? ` • WhatsApp: ${v.whatsapp}` : ''}</p>
-          ${v.endereco ? `<p class="text-[11px] text-slate-500">End.: ${v.endereco}</p>` : ''}
-          ${v.obs ? `<p class="text-[11px] text-slate-500 italic">Obs.: ${v.obs}</p>` : ''}
-        </div>
-        <div class="flex flex-wrap gap-1.5">
-          <button type="button" data-vis-wa="${v.id}" class="min-h-[36px] px-2.5 py-1 bg-green-100 text-green-900 rounded font-semibold">Boas-Vindas WA</button>
-          ${!v.migrado ? `<button type="button" data-vis-migrar="${v.id}" class="min-h-[36px] px-2.5 py-1 bg-blue-900 text-white rounded font-semibold">Migrar p/ Membro</button>` : ''}
-          <button type="button" data-vis-del="${v.id}" class="min-h-[36px] px-2.5 py-1 bg-rose-100 text-rose-900 rounded font-semibold">Excluir</button>
-        </div>
-      </div>
-    `;
-  }).join("") || `<p class="py-6 text-center text-slate-400">Nenhum visitante ou decisão registrada nesta unidade ainda.</p>`;
-
-  container.querySelectorAll("button[data-vis-wa]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const v = state.visitantes.find(x => x.id === btn.getAttribute("data-vis-wa"));
-      if (!v) return;
-      const unit = state.units.find(u => u.id === activeUnitId) || state.units[0];
-      const phone = (v.whatsapp || "").replace(/\D/g, "");
-      const msg = encodeURIComponent(`A Paz do Senhor, *${v.nome}*! Foi uma grande alegria receber você no *${state.config.churchName}* (${unit.name}). Estamos orando por sua vida!`);
-      window.open(WA_BASE + (phone ? "55" + phone : "") + "?text=" + msg, "_blank");
-    });
-  });
-
-  container.querySelectorAll("button[data-vis-migrar]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const v = state.visitantes.find(x => x.id === btn.getAttribute("data-vis-migrar"));
-      if (!v) return;
-      if (!confirm(`Transferir ${v.nome} para o cadastro oficial de Membros?`)) return;
-      const unit = state.units.find(u => u.id === activeUnitId) || state.units[0];
-      const today = new Date().toISOString().slice(0, 10);
-      const newMemberId = `MIP-${Date.now().toString().slice(-6)}`;
-      state.members.unshift({
-        id: newMemberId,
-        unitId: activeUnitId,
-        nome: v.nome,
-        funcao: "MEMBRO",
-        status: "Ativo",
-        cidade: unit.city,
-        expedicao: today,
-        pai: "",
-        mae: "",
-        naturalidade: "",
-        nacionalidade: "Brasileiro(a)",
-        estadocivil: "Solteiro(a)",
-        nascimento: v.nascimento || "",
-        whatsapp: v.whatsapp || "",
-        endereco: v.endereco || "",
-        cpf: "",
-        rg: "",
-        batismo: "",
-        membrodesde: today,
-        foto: ""
-      });
-      v.migrado = true;
-      selectedMemberId = newMemberId;
-      persistState();
-      refreshAllUI();
-      showToast(`${v.nome} migrado para Membros! Complete os dados na aba Secretaria.`);
-    });
-  });
-
-  container.querySelectorAll("button[data-vis-del]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const id = btn.getAttribute("data-vis-del");
-      if (!confirm("Excluir este registro de visitante?")) return;
-      state.visitantes = state.visitantes.filter(x => x.id !== id);
-      persistState();
-      renderVisitors();
-      showToast("Registro removido!");
     });
   });
 }
