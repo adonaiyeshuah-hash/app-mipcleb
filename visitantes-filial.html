@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MIPCLEB Filial Boa Vista - Visitantes e Novos Convertidos</title>
-  <script src="https://tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
     * { box-sizing: border-box; }
     .tipo-radio:checked + label {
@@ -29,10 +29,7 @@
 
   <header class="text-white pt-6 pb-8 px-4 text-center">
     <div class="max-w-lg mx-auto space-y-1.5">
-      <img id="visitor-logo-img" src="" alt="Logo MIPCLEB" class="w-20 h-20 rounded-full bg-white object-contain p-1 mx-auto shadow-lg border-2 border-amber-400 hidden" />
-      <div id="visitor-logo-fallback" class="w-16 h-16 rounded-full bg-amber-400 text-blue-950 font-extrabold flex items-center justify-center mx-auto text-sm shadow-lg border-2 border-white">
-        MIPCLEB
-      </div>
+      <img src="IMG-20261225-WA0029.jpg" alt="Logo MIPCLEB" class="w-20 h-20 rounded-full bg-white object-contain p-1 mx-auto shadow-lg border-2 border-amber-400" />
       <h1 class="font-extrabold text-lg sm:text-xl tracking-tight">Ministério Pentecostal Cristo Liberta</h1>
       <span class="inline-block bg-blue-800 border border-blue-400/50 text-amber-300 text-xs font-bold px-4 py-1 rounded-full">
         Filial Boa Vista - RR
@@ -149,7 +146,7 @@
     };
 
     (function initLibs() {
-      const fbBase = ["https:/", "gstatic.com", "firebasejs", "9.23.0", ""].join("/");
+      const fbBase = ["https:/", "www.gstatic.com", "firebasejs", "9.23.0", ""].join("/");
       const s1 = document.createElement("script");
       s1.src = fbBase + "firebase-app-compat.js";
       s1.onload = function() {
@@ -172,7 +169,7 @@
       document.head.appendChild(s1);
 
       const qrScript = document.createElement("script");
-      qrScript.src = ["https:/", "cloudflare.com", "ajax", "libs", "qrcodejs", "1.0.0", "qrcode.min.js"].join("/");
+      qrScript.src = ["https:/", "cdnjs.cloudflare.com", "ajax", "libs", "qrcodejs", "1.0.0", "qrcode.min.js"].join("/");
       qrScript.onload = renderQrPoster;
       document.head.appendChild(qrScript);
     })();
