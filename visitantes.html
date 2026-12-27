@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MIPCLEB - Recepção de Visitantes e Novos Convertidos</title>
+  <script src="https://tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    .tipo-radio:checked + label {
+      background-color: #1e3a8a;
+      color: #ffffff;
+      border-color: #1e3a8a;
+      box-shadow: 0 4px 10px rgba(30, 58, 138, 0.25);
+    }
+    @media print {
+      body * { visibility: hidden !important; }
+      #qr-print-sheet, #qr-print-sheet * { visibility: visible !important; }
+      #qr-print-sheet {
+        position: static !important;
+        width: 100% !important;
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 16px !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-b from-blue-950 via-blue-900 to-slate-100 min-h-screen text-slate-800 font-sans flex flex-col">
+
+  <header class="text-white pt-6 pb-8 px-4 text-center">
+    <div class="max-w-lg mx-auto space-y-2">
+      <div class="w-16 h-16 rounded-full bg-amber-400 text-blue-950 font-extrabold flex items-center justify-center mx-auto text-sm shadow-lg border-2 border-white">
+        MIPCLEB
+      </div>
+      <h1 class="font-extrabold text-lg sm:text-xl tracking-tight">Ministério Pentecostal Cristo Liberta</h1>
+      <p id="unit-banner" class="inline-block bg-blue-800/80 border border-blue-400/40 text-amber-300 text-xs font-semibold px-3 py-1 rounded-full">
+        Sede Manaus - AM
+      </p>
+      <p id="unit-address" class="text-[11px] text-blue-200">
+        Rua Alberto Carreira, 06 C - Nova República • Manaus - AM
+      </p>
+    </div>
+  </header>
+
+  <main class="max-w-lg w-full mx-auto px-4 -mt-3 pb-10 flex-1">
+
+    <!-- FORMULÁRIO PÚBLICO -->
+    <div id="form-card" class="bg-white rounded-2xl shadow-xl border border-slate-200 p-5 sm:p-6 space-y-4">
+      <div class="text-center border-b pb-3">
+        <h2 class="font-bold text-base sm:text-lg text-blue-950">Seja Muito Bem-Vindo(a)!</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Preencha seus dados para que nossa equipe possa orar por você e lhe dar boas-vindas.</p>
+      </div>
+
+      <form id="visitor-form" class="space-y-4 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-2">Como podemos registrar sua visita hoje? *</label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <input type="radio" name="v-tipo" id="tipo-visitante" value="Visitante" class="tipo-radio hidden" checked />
+              <label for="tipo-visitante" class="block text-center text-xs font-bold py-2.5 px-2 rounded-xl border border-slate-300 cursor-pointer transition">
+                Visitante
+              </label>
+            </div>
+            <div>
+              <input type="radio" name="v-tipo" id="tipo-decisao" value="Aceitou a Cristo" class="tipo-radio hidden" />
+              <label for="tipo-decisao" class="block text-center text-xs font-bold py-2.5 px-2 rounded-xl border border-slate-300 cursor-pointer transition">
+                Aceitei a Cristo
+              </label>
+            </div>
+            <div>
+              <input type="radio" name="v-tipo" id="tipo-reconciliacao" value="Reconciliação" class="tipo-radio hidden" />
+              <label for="tipo-reconciliacao" class="block text-center text-xs font-bold py-2.5 px-2 rounded-xl border border-slate-300 cursor-pointer transition">
+                Reconciliação
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700">Nome Completo *</label>
+          <input type="text" id="v-nome" required placeholder="Digite seu nome completo" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 mt-1 focus:outline-none focus:border-blue-900" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700">WhatsApp (com DDD) *</label>
+            <input type="tel" id="v-whatsapp" required placeholder="(92) 99999-9999" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 mt-1 focus:outline-none focus:border-blue-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700">Data de Nascimento</label>
+            <input type="date" id="v-nascimento" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 mt-1 focus:outline-none focus:border-blue-900" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700">Endereço Completo</label>
+          <input type="text" id="v-endereco" placeholder="Rua, número, bairro e cidade" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 mt-1 focus:outline-none focus:border-blue-900" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700">Pedido de Oração ou Observação</label>
+          <textarea id="v-obs" rows="2" placeholder="Ex: Oração pela família, desejo conhecer mais sobre a igreja..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2 mt-1 focus:outline-none focus:border-blue-900"></textarea>
+        </div>
+
+        <button type="submit" id="btn-submit-visitor" class="w-full min-h-[48px] bg-blue-900 hover:bg-blue-800 text-white font-bold rounded-xl shadow-md text-sm transition">
+          Enviar Meu Cadastro
+        </button>
+      </form>
+    </div>
+
+    <!-- TELA DE CONFIRMAÇÃO APÓS ENVIAR -->
+    <div id="success-card" class="hidden bg-white rounded-2xl shadow-xl border border-emerald-200 p-6 text-center space-y-4">
+      <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto text-2xl font-bold">
+        ✓
+      </div>
+      <h2 class="font-extrabold text-xl text-blue-950">Cadastro Recebido com Alegria!</h2>
+      <p class="text-sm text-slate-600 leading-relaxed" id="success-msg">
+        A Paz do Senhor! Seus dados foram enviados com sucesso para a recepção do MIPCLEB.
+      </p>
+      <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 text-xs text-blue-950 italic">
+        "O Senhor te abençoe e te guarde; o Senhor faça resplandecer o seu rosto sobre ti e tenha misericórdia de ti." (Números 6:24-25)
+      </div>
+      <button type="button" onclick="location.reload()" class="w-full min-h-[44px] border border-blue-900 text-blue-900 font-bold rounded-xl text-xs">
+        Cadastrar Outra Pessoa
+      </button>
+    </div>
+
+    <!-- PLACAS DE QR CODE PARA IMPRESSÃO (APARECE AO CLICAR NO LINK ABAIXO) -->
+    <div id="qr-posters-box" class="hidden mt-6 bg-white rounded-2xl shadow-xl border border-slate-200 p-5 space-y-4">
+      <div class="flex items-center justify-between border-b pb-2">
+        <h3 class="font-bold text-sm text-blue-950">Placas QR Code para o Templo</h3>
+        <button type="button" onclick="window.print()" class="bg-blue-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Imprimir Placas</button>
+      </div>
+      <div id="qr-print-sheet" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="border-2 border-blue-900 rounded-2xl p-4 text-center space-y-2 bg-blue-50/40">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-900 block">MIPCLEB • SEDE MANAUS - AM</span>
+          <h4 class="font-bold text-sm text-slate-900">Visitante ou Aceitou a Cristo?</h4>
+          <p class="text-[11px] text-slate-600">Aponte a câmera do celular para fazer seu cadastro:</p>
+          <div id="qr-sede" class="flex justify-center py-2 bg-white rounded-xl border"></div>
+          <p class="text-[10px] text-slate-500">CNPJ: 04.423.321/0001-50</p>
+        </div>
+        <div class="border-2 border-blue-900 rounded-2xl p-4 text-center space-y-2 bg-blue-50/40">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-900 block">MIPCLEB • FILIAL BOA VISTA - RR</span>
+          <h4 class="font-bold text-sm text-slate-900">Visitante ou Aceitou a Cristo?</h4>
+          <p class="text-[11px] text-slate-600">Aponte a câmera do celular para fazer seu cadastro:</p>
+          <div id="qr-filial" class="flex justify-center py-2 bg-white rounded-xl border"></div>
+          <p class="text-[10px] text-slate-500">CNPJ: 04.423.321/0002-30</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center mt-6 space-y-1">
+      <button type="button" id="btn-toggle-qr-posters" class="text-[11px] text-slate-500 underline font-medium">
+        Exibir / Imprimir QR Codes para a Recepção
+      </button>
+      <p class="text-[10px] text-slate-400">Ministério Pentecostal Cristo Liberta - MIPCLEB</p>
+    </div>
+
+  </main>
+
+  <script>
+    const UNITS_INFO = {
+      "sede-manaus": {
+        name: "Sede Manaus - AM",
+        address: "Rua Alberto Carreira, 06 C - Nova República • Manaus - AM"
+      },
+      "filial-boavista": {
+        name: "Filial Boa Vista - RR",
+        address: "Rua Pedro Aldemar Bantim, 1636 - Dr. Silvio Botelho • Boa Vista - RR"
+      }
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const currentUnitId = params.get("u") === "filial-boavista" ? "filial-boavista" : "sede-manaus";
+    document.getElementById("unit-banner").textContent = UNITS_INFO[currentUnitId].name;
+    document.getElementById("unit-address").textContent = UNITS_INFO[currentUnitId].address;
+
+    let firestoreDb = null;
+    const FIREBASE_CFG = {
+      apiKey: "AIzaSyABk-VBrBaEBon8qgA0XXJp7JmiHo-kvBs",
+      authDomain: "mipcleb-app." + "firebaseapp.com",
+      projectId: "mipcleb-app",
+      storageBucket: "mipcleb-app." + "firebasestorage.app",
+      messagingSenderId: "778610501163",
+      appId: "1:778610501163:web:a41a9e0c097c2d00e72c6e",
+      measurementId: "G-7FKSLSB2G4"
+    };
+
+    (function initLibs() {
+      const fbBase = "https://www." + "gstatic.com" + "/firebasejs/9.23.0/";
+      const s1 = document.createElement("script");
+      s1.src = fbBase + "firebase-app-compat.js";
+      s1.onload = function() {
+        const s2 = document.createElement("script");
+        s2.src = fbBase + "firebase-firestore-compat.js";
+        s2.onload = function() {
+          if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CFG);
+          firestoreDb = firebase.firestore();
+        };
+        document.head.appendChild(s2);
+      };
+      document.head.appendChild(s1);
+
+      const qrScript = document.createElement("script");
+      qrScript.src = "https://cdnjs." + "cloudflare.com" + "/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+      qrScript.onload = renderQrPosters;
+      document.head.appendChild(qrScript);
+    })();
+
+    function renderQrPosters() {
+      if (typeof QRCode === "undefined") return;
+      const baseUrl = window.location.origin + window.location.pathname;
+      document.getElementById("qr-sede").innerHTML = "";
+      document.getElementById("qr-filial").innerHTML = "";
+      new QRCode(document.getElementById("qr-sede"), { text: baseUrl + "?u=sede-manaus", width: 150, height: 150 });
+      new QRCode(document.getElementById("qr-filial"), { text: baseUrl + "?u=filial-boavista", width: 150, height: 150 });
+      if (params.get("qrcode") === "1") {
+        document.getElementById("qr-posters-box").classList.remove("hidden");
+      }
+    }
+
+    document.getElementById("btn-toggle-qr-posters").addEventListener("click", function() {
+      document.getElementById("qr-posters-box").classList.toggle("hidden");
+      renderQrPosters();
+    });
+
+    document.getElementById("visitor-form").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const btn = document.getElementById("btn-submit-visitor");
+      btn.disabled = true;
+      btn.textContent = "Enviando...";
+
+      const tipo = document.querySelector('input[name="v-tipo"]:checked').value;
+      const novoVisitante = {
+        id: "VIS-" + Date.now(),
+        unitId: currentUnitId,
+        tipo: tipo,
+        nome: document.getElementById("v-nome").value.trim().toUpperCase(),
+        whatsapp: document.getElementById("v-whatsapp").value.trim(),
+        nascimento: document.getElementById("v-nascimento").value,
+        endereco: document.getElementById("v-endereco").value.trim(),
+        obs: document.getElementById("v-obs").value.trim(),
+        dataRegistro: new Date().toISOString().slice(0, 10),
+        migrado: false
+      };
+
+      const finishUI = function() {
+        document.getElementById("form-card").classList.add("hidden");
+        document.getElementById("success-card").classList.remove("hidden");
+        document.getElementById("success-msg").textContent =
+          "A Paz do Senhor, " + novoVisitante.nome + "! Seu registro (" + tipo + ") foi enviado para a equipe do MIPCLEB (" + UNITS_INFO[currentUnitId].name + ").";
+      };
+
+      if (firestoreDb) {
+        const docRef = firestoreDb.collection("mipcleb").doc("dados_gerais");
+        docRef.get().then(function(doc) {
+          const data = doc.exists ? doc.data() : {};
+          const lista = Array.isArray(data.visitantes) ? data.visitantes : [];
+          lista.unshift(novoVisitante);
+          return docRef.set({ visitantes: lista }, { merge: true });
+        }).then(finishUI).catch(function() {
+          alert("Não foi possível enviar agora. Verifique sua conexão e tente novamente.");
+          btn.disabled = false;
+          btn.textContent = "Enviar Meu Cadastro";
+        });
+      } else {
+        alert("Aguarde 2 segundos para conectar à nuvem e toque em Enviar novamente.");
+        btn.disabled = false;
+        btn.textContent = "Enviar Meu Cadastro";
+      }
+    });
+  </script>
+</body>
+</html>
