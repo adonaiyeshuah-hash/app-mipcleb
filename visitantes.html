@@ -188,7 +188,7 @@
     };
 
     (function initLibs() {
-      const fbBase = ["https:/", "gstatic.com", "firebasejs", "9.23.0", ""].join("/");
+      const fbBase = ["https:/", "www.gstatic.com", "firebasejs", "9.23.0", ""].join("/");
       const s1 = document.createElement("script");
       s1.src = fbBase + "firebase-app-compat.js";
       s1.onload = function() {
@@ -203,7 +203,7 @@
       document.head.appendChild(s1);
 
       const qrScript = document.createElement("script");
-      qrScript.src = ["https:/", "cloudflare.com", "ajax", "libs", "qrcodejs", "1.0.0", "qrcode.min.js"].join("/");
+      qrScript.src = ["https:/", "cdnjs.cloudflare.com", "ajax", "libs", "qrcodejs", "1.0.0", "qrcode.min.js"].join("/");
       qrScript.onload = renderQrPosters;
       document.head.appendChild(qrScript);
     })();
