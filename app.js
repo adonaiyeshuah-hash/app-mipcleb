@@ -1271,4 +1271,99 @@ function printElement(elementId) {
     printArea.classList.add("hidden");
   }, 150);
 }
+function renderVisitors() {
+  const container = document.getElementById("visitors-list-container");
+  if (!container) return;
+  const list = (state.visitantes || []).filter(function(v) { return v.unitId === activeUnitId; });
+  container.innerHTML = list.map(function(v) {
+    const badgeColor = v.tipo === "Aceitou a Cristo"
+      ? "bg-amber-100 text-amber-900"
+      : (v.tipo === "Reconciliação" ? "bg-purple-100 text-purple-900" : "bg-blue-100 text-blue-900");
+    return '<div class="py-3.5 flex flex-wrap items-center justify-between gap-2">' +
+      '<div class="space-y-0.5">' +
+        '<div class="flex items-center gap-2">' +
+          '<span class="font-bold text-slate-900">' + v.nome + '</span>' +
+          '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ' + badgeColor + '">' + v.tipo + '</span>' +
+          (v.migrado ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Já é Membro</span>' : '') +
+        '</div>' +
+        '<p class="text-[11px] text-slate-600">Data: ' + formatDateBR(v.dataRegistro) + (v.whatsapp ? ' • WhatsApp: ' + v.whatsapp : '') + '</p>' +
+        (v.endereco ? '<p class="text-[11px] text-slate-500">End.: ' + v.endereco + '</p>' : '') +
+        (v.obs ? '<p class="text-[11px] text-slate-500 italic">Obs.: ' + v.obs + '</p>' : '') +
+      '</div>' +
+      '<div class="flex flex-wrap gap-1.5">' +
+        '<button type="button" data-vis-wa="' + v.id + '" class="min-h-[36px] px-2.5 py-1 bg-green-100 text-green-900 rounded font-semibold">Boas-Vindas WA</button>' +
+        (!v.migrado ? '<button type="button" data-vis-migrar="' + v.id + '" class="min-h-[36px] px-2.5 py-1 bg-blue-900 text-white rounded font-semibold">Migrar p/ Membro</button>' : '') +
+        '<button type="button" data-vis-del="' + v.id + '" class="min-h-[36px] px-2.5 py-1 bg-rose-100 text-rose-900 rounded font-semibold">Excluir</button>' +
+      '</div>' +
+    '</div>';
+  }).join("") || '<p class="py-6 text-center text-slate-400">Nenhum visitante ou decisão registrada nesta unidade ainda.</p>';
+
+  container.querySelectorAll("button[data-vis-wa]").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      const v = state.visitantes.find(function(x) { return x.id === btn.getAttribute("data-vis-wa"); });
+      if (!v) return;
+      const unit = state.units.find(function(u) { return u.id === activeUnitId; }) || state.units[0];
+      const phone = (v.whatsapp || "").replace(/\D/g, "");
+      const msg = encodeURIComponent("A Paz do Senhor, *" + v.nome + "*! Foi uma grande alegria receber você no *" + state.config.churchName + "* (" + unit.name + "). Estamos orando por sua vida!");
+      window.open(["https:/", "wa.me", ""].join("/") + (phone ? "55" + phone : "") + "?text=" + msg, "_blank");
+    });
+  });
+
+  container.querySelectorAll("button[data-vis-migrar]").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      const v = state.visitantes.find(function(x) { return x.id === btn.getAttribute("data-vis-migrar"); });
+      if (!v) return;
+      if (!confirm("Transferir " + v.nome + " para o cadastro oficial de Membros?")) return;
+      const unit = state.units.find(function(u) { return u.id === activeUnitId; }) || state.units[0];
+      const today = new Date().toISOString().slice(0, 10);
+      const newMemberId = "MIP-" + Date.now().toString().slice(-6);
+      state.members.unshift({
+        id: newMemberId,
+        unitId: activeUnitId,
+        nome: v.nome,
+        funcao: "MEMBRO",
+        status: "Ativo",
+        cidade: unit.city,
+        expedicao: today,
+        pai: "",
+        mae: "",
+        naturalidade: "",
+        nacionalidade: "Brasileiro(a)",
+        estadocivil: "Solteiro(a)",
+        nascimento: v.nascimento || "",
+        whatsapp: v.whatsapp || "",
+        endereco: v.endereco || "",
+        cpf: "",
+        rg: "",
+        batismo: "",
+        membrodesde: today,
+        foto: ""
+      });
+      v.migrado = true;
+      selectedMemberId = newMemberId;
+      persistState();
+      refreshAllUI();
+      renderVisitors();
+      showToast(v.nome + " migrado para Membros! Complete os dados na aba Secretaria.");
+    });
+  });
+
+  container.querySelectorAll("button[data-vis-del]").forEach(function(btn) {
+    btn.addEventListener("click", function() {
+      const id = btn.getAttribute("data-vis-del");
+      if (!confirm("Excluir este registro de visitante?")) return;
+      state.visitantes = state.visitantes.filter(function(x) { return x.id !== id; });
+      persistState();
+      renderVisitors();
+      showToast("Registro removido!");
+    });
+  });
+}
+
+document.addEventListener("click", function(e) {
+  if (e.target && e.target.getAttribute("data-tab") === "visitantes") {
+    renderVisitors();
+  }
+});
+setInterval(renderVisitors, 4000);
 
