@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MIPCLEB Filial Boa Vista - Visitantes e Novos Convertidos</title>
+  <script src="https://tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    .tipo-radio:checked + label {
+      background-color: #1e3a8a;
+      color: #ffffff;
+      border-color: #1e3a8a;
+      box-shadow: 0 4px 10px rgba(30, 58, 138, 0.25);
+    }
+    @media print {
+      body * { visibility: hidden !important; }
+      #qr-print-sheet, #qr-print-sheet * { visibility: visible !important; }
+      #qr-print-sheet {
+        position: static !important;
+        width: 100% !important;
+        display: flex !important;
+        justify-content: center !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-b from-blue-950 via-blue-900 to-slate-100 min-h-screen text-slate-800 font-sans flex flex-col">
+
+  <header class="text-white pt-6 pb-8 px-4 text-center">
+    <div class="max-w-lg mx-auto space-y-1.5">
+      <img id="visitor-logo-img" src="" alt="Logo MIPCLEB" class="w-20 h-20 rounded-full bg-white object-contain p-1 mx-auto shadow-lg border-2 border-amber-400 hidden" />
+      <div id="visitor-logo-fallback" class="w-16 h-16 rounded-full bg-amber-400 text-blue-950 font-extrabold flex items-center justify-center mx-auto text-sm shadow-lg border-2 border-white">
+        MIPCLEB
+      </div>
+      <h1 class="font-extrabold text-lg sm:text-xl tracking-tight">Ministério Pentecostal Cristo Liberta</h1>
+      <span class="inline-block bg-blue-800 border border-blue-400/50 text-amber-300 text-xs font-bold px-4 py-1 rounded-full">
+        Filial Boa Vista - RR
+      </span>
+      <p class="text-[11px] text-blue-100 font-medium">Rua Pedro Aldemar Bantim, 1636 - Dr. Silvio Botelho • Boa Vista - RR • CEP: 69314-543</p>
+      <p class="text-[11px] text-amber-200 font-semibold">CNPJ: 04.423.321/0002-30</p>
+      <p class="text-[11px] text-white font-semibold">Pastor Supervisor: Loureiro Fernandes Bizerra</p>
+    </div>
+  </header>
+
+  <main class="max-w-lg w-full mx-auto px-4 -mt-3 pb-10 flex-1">
+    <div id="form-card" class="bg-white rounded-2xl shadow-xl border border-slate-200 p-5 sm:p-6 space-y-4">
+      <div class="text-center border-b pb-3">
+        <h2 class="font-bold text-base sm:text-lg text-blue-950">Seja Muito Bem-Vindo(a)!</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Preencha seus dados para que nossa equipe possa orar por você e lhe dar boas-vindas.</p>
+      </div>
+
+      <form id="visitor-form" class="space-y-4 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-2">Como podemos registrar sua visita hoje? *</label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <input type="radio" name="v-tipo" id="tipo-visitante" value="Visitante" class="tipo-radio hidden" checked />
+              <label for="tipo-visitante" class="block text-center text-xs font-bold py-2.5 px-2 rounded-xl border border-slate-300 cursor-pointer transition">Visitante</label>
+            </div>
+            <div>
+              <input type="radio" name="v-tipo" id="tipo-decisao" value="Aceitou a Cristo" class="tipo-radio hidden" />
+              <label for="tipo-decisao" class="block text-center text-xs font-bold py-2.5 px-2 rounded-xl border border-slate-300 cursor-pointer transition">Aceitei a Cristo</label>
+            </div>
+            <div>
+              <input type="radio" name="v-tipo" id="tipo-reconciliacao" value="Reconciliação" class="tipo-radio hidden" />
+              <label for="tipo-reconciliacao" class="block text-center text-xs font-bold py-2.5 px-2 rounded-xl border border-slate-300 cursor-pointer transition">Reconciliação</label>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700">Nome Completo *</label>
+          <input type="text" id="v-nome" required placeholder="Digite seu nome completo" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 mt-1 focus:outline-none focus:border-blue-900" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700">WhatsApp (com DDD) *</label>
+            <input type="tel" id="v-whatsapp" required placeholder="(95) 99999-9999" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 mt-1 focus:outline-none focus:border-blue-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700">Data de Nascimento</label>
+            <input type="date" id="v-nascimento" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 mt-1 focus:outline-none focus:border-blue-900" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700">Endereço Completo</label>
+          <input type="text" id="v-endereco" placeholder="Rua, número, bairro e cidade" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 mt-1 focus:outline-none focus:border-blue-900" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700">Pedido de Oração ou Observação</label>
+          <textarea id="v-obs" rows="2" placeholder="Ex: Oração pela família, desejo conhecer mais sobre a igreja..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2 mt-1 focus:outline-none focus:border-blue-900"></textarea>
+        </div>
+
+        <button type="submit" id="btn-submit-visitor" class="w-full min-h-[48px] bg-blue-900 hover:bg-blue-800 text-white font-bold rounded-xl shadow-md text-sm transition">
+          Enviar Meu Cadastro
+        </button>
+      </form>
+    </div>
+
+    <div id="success-card" class="hidden bg-white rounded-2xl shadow-xl border border-emerald-200 p-6 text-center space-y-4">
+      <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto text-2xl font-bold">✓</div>
+      <h2 class="font-extrabold text-xl text-blue-950">Cadastro Recebido com Alegria!</h2>
+      <p class="text-sm text-slate-600 leading-relaxed" id="success-msg"></p>
+      <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 text-xs text-blue-950 italic">
+        "O Senhor te abençoe e te guarde; o Senhor faça resplandecer o seu rosto sobre ti e tenha misericórdia de ti." (Números 6:24-25)
+      </div>
+      <button type="button" onclick="location.reload()" class="w-full min-h-[44px] border border-blue-900 text-blue-900 font-bold rounded-xl text-xs">Cadastrar Outra Pessoa</button>
+    </div>
+
+    <div id="qr-posters-box" class="hidden mt-6 bg-white rounded-2xl shadow-xl border border-slate-200 p-5 space-y-4">
+      <div class="flex items-center justify-between border-b pb-2">
+        <h3 class="font-bold text-sm text-blue-950">Placa QR Code • Filial Boa Vista</h3>
+        <button type="button" onclick="window.print()" class="bg-blue-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Imprimir Placa</button>
+      </div>
+      <div id="qr-print-sheet" class="flex justify-center">
+        <div class="border-2 border-blue-900 rounded-2xl p-5 text-center space-y-2 bg-blue-50/40 max-w-xs w-full">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-900 block">MIPCLEB • FILIAL BOA VISTA - RR</span>
+          <h4 class="font-bold text-base text-slate-900">Visitante ou Aceitou a Cristo?</h4>
+          <p class="text-xs text-slate-600">Aponte a câmera do celular para fazer seu cadastro:</p>
+          <div id="qr-unit" class="flex justify-center py-3 bg-white rounded-xl border"></div>
+          <p class="text-[11px] font-semibold text-slate-800">Pr. Supervisor Loureiro Fernandes Bizerra</p>
+          <p class="text-[10px] text-slate-600">CNPJ: 04.423.321/0002-30</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center mt-6 space-y-1">
+      <button type="button" id="btn-toggle-qr-posters" class="text-[11px] text-slate-500 underline font-medium">Exibir / Imprimir QR Code da Filial Boa Vista</button>
+      <p class="text-[10px] text-slate-400">Ministério Pentecostal Cristo Liberta - MIPCLEB</p>
+    </div>
+  </main>
+
+  <script>
+    const UNIT_ID = "filial-boavista";
+    const UNIT_NAME = "Filial Boa Vista - RR";
+    let firestoreDb = null;
+    const FIREBASE_CFG = {
+      apiKey: "AIzaSyABk-VBrBaEBon8qgA0XXJp7JmiHo-kvBs",
+      authDomain: "mipcleb-app." + "firebaseapp.com",
+      projectId: "mipcleb-app",
+      storageBucket: "mipcleb-app." + "firebasestorage.app",
+      messagingSenderId: "778610501163",
+      appId: "1:778610501163:web:a41a9e0c097c2d00e72c6e",
+      measurementId: "G-7FKSLSB2G4"
+    };
+
+    (function initLibs() {
+      const fbBase = ["https:/", "gstatic.com", "firebasejs", "9.23.0", ""].join("/");
+      const s1 = document.createElement("script");
+      s1.src = fbBase + "firebase-app-compat.js";
+      s1.onload = function() {
+        const s2 = document.createElement("script");
+        s2.src = fbBase + "firebase-firestore-compat.js";
+        s2.onload = function() {
+          if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CFG);
+          firestoreDb = firebase.firestore();
+          firestoreDb.collection("mipcleb").doc("dados_gerais").get().then(function(doc) {
+            if (doc.exists && doc.data().config && doc.data().config.logoDataUrl) {
+              const img = document.getElementById("visitor-logo-img");
+              img.src = doc.data().config.logoDataUrl;
+              img.classList.remove("hidden");
+              document.getElementById("visitor-logo-fallback").classList.add("hidden");
+            }
+          }).catch(function() {});
+        };
+        document.head.appendChild(s2);
+      };
+      document.head.appendChild(s1);
+
+      const qrScript = document.createElement("script");
+      qrScript.src = ["https:/", "cloudflare.com", "ajax", "libs", "qrcodejs", "1.0.0", "qrcode.min.js"].join("/");
+      qrScript.onload = renderQrPoster;
+      document.head.appendChild(qrScript);
+    })();
+
+    function renderQrPoster() {
+      if (typeof QRCode === "undefined") return;
+      const pageUrl = window.location.origin + window.location.pathname;
+      document.getElementById("qr-unit").innerHTML = "";
+      new QRCode(document.getElementById("qr-unit"), { text: pageUrl, width: 170, height: 170 });
+      if (new URLSearchParams(window.location.search).get("qrcode") === "1") {
+        document.getElementById("qr-posters-box").classList.remove("hidden");
+      }
+    }
+
+    document.getElementById("btn-toggle-qr-posters").addEventListener("click", function() {
+      document.getElementById("qr-posters-box").classList.toggle("hidden");
+      renderQrPoster();
+    });
+
+    document.getElementById("visitor-form").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const btn = document.getElementById("btn-submit-visitor");
+      btn.disabled = true;
+      btn.textContent = "Enviando...";
+
+      const tipo = document.querySelector('input[name="v-tipo"]:checked').value;
+      const novoVisitante = {
+        id: "VIS-" + Date.now(),
+        unitId: UNIT_ID,
+        tipo: tipo,
+        nome: document.getElementById("v-nome").value.trim().toUpperCase(),
+        whatsapp: document.getElementById("v-whatsapp").value.trim(),
+        nascimento: document.getElementById("v-nascimento").value,
+        endereco: document.getElementById("v-endereco").value.trim(),
+        obs: document.getElementById("v-obs").value.trim(),
+        dataRegistro: new Date().toISOString().slice(0, 10),
+        migrado: false
+      };
+
+      const finishUI = function() {
+        document.getElementById("form-card").classList.add("hidden");
+        document.getElementById("success-card").classList.remove("hidden");
+        document.getElementById("success-msg").textContent =
+          "A Paz do Senhor, " + novoVisitante.nome + "! Seu registro (" + tipo + ") foi enviado para a recepção do MIPCLEB (" + UNIT_NAME + ").";
+      };
+
+      if (firestoreDb) {
+        const docRef = firestoreDb.collection("mipcleb").doc("dados_gerais");
+        docRef.get().then(function(doc) {
+          const data = doc.exists ? doc.data() : {};
+          const lista = Array.isArray(data.visitantes) ? data.visitantes : [];
+          lista.unshift(novoVisitante);
+          return docRef.set({ visitantes: lista }, { merge: true });
+        }).then(finishUI).catch(function() {
+          alert("Não foi possível enviar agora. Verifique sua conexão e tente novamente.");
+          btn.disabled = false;
+          btn.textContent = "Enviar Meu Cadastro";
+        });
+      } else {
+        alert("Aguarde 2 segundos para conectar à nuvem e toque em Enviar novamente.");
+        btn.disabled = false;
+        btn.textContent = "Enviar Meu Cadastro";
+      }
+    });
+  </script>
+</body>
+</html>
